@@ -1,0 +1,9 @@
+# Working on this app
+
+- `trunk` is the default branch. Merging to it publishes the app to everyone, so merge only when the owner says to.
+- Run `npm test` before every pull request. Add a test when fixing a bug.
+- This repository is public. Never commit anyone's workout history, backup codes or `#streak=` links.
+- Keep these stable, or people lose saved workouts or end up with a second app: the storage keys `workout-log` and `workout-timer`, the entry shape in `app/log.js`, the move ids in `app/moves.js`, and the manifest `id`.
+- `app/index.html` and `app/sw.js` contain `__PLACEHOLDERS__` that `scripts/build.mjs` fills in. New files in `app/` are picked up on their own and kept offline.
+- No frameworks or runtime dependencies. Playwright is for tests only.
+- After changing the start or workout screen, run `npm run images` to refresh the install screenshots.

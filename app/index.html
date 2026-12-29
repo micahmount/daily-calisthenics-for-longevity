@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Daily calisthenics for longevity</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Follow-along 5, 10 and 15 minute bodyweight workouts.">
+<meta name="theme-color" content="#ffd21f" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1700" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="DCL">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(barlow-condensed-700.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(barlow-400.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(barlow-600.woff2) format("woff2")}
+:root{color-scheme:light dark;
+ --work:light-dark(#ffd21f,#5a4700);--work2:light-dark(#f0b400,#2a2100);
+ --rest:light-dark(#9ad6ff,#0f4a74);--rest2:light-dark(#6fbdf3,#08263d);
+ --warm:light-dark(#ffae93,#7a2f18);--warm2:light-dark(#fb8c69,#3a150a);
+ --bg:light-dark(#ffd21f,#1c1700);--panel:light-dark(#fff,#0f0d05);
+ --ink:light-dark(#17140a,#fff3c4);--on:light-dark(#fff,#17140a);--line:light-dark(#d9d5c6,#3b3520)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num,.big{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+button{font:600 17px/1 Barlow,system-ui,sans-serif;color:inherit;background:none;border:2px solid var(--ink);border-radius:12px;min-height:48px;padding:0 16px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.solid{background:var(--ink);color:var(--on)}
+svg.fig{display:block;width:100%;height:100%}
+.fig line,.fig polyline{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.fig .far{opacity:.42}
+/* start */
+.top,.list>div{max-width:760px;margin:auto;padding-inline:max(16px,4vw)}
+.top{padding-block:20px 24px}
+h1{font-size:clamp(34px,8vw,48px)}
+.top .fig{height:clamp(120px,24vh,210px)}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-block:8px 12px}
+.pick button{display:grid;place-content:center;justify-items:center;padding:10px 4px 12px;font-weight:600}
+.pick .num{font-size:60px;line-height:.9}
+.pick [aria-pressed=true]{background:var(--ink);color:var(--on)}
+#go{width:100%;min-height:64px;font-size:22px}
+.opts{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:10px}
+.opts label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);margin:0}
+.list{background:var(--panel);padding-block:24px 48px}
+h2{font-size:30px}
+#all{min-height:44px;font-size:15px;margin-top:12px}
+.list h3{font-size:22px;margin:22px 0 2px}
+.row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.row .fig{height:44px}
+.row b{display:block;font-weight:600;font-size:17px;line-height:1.25}
+.row small{font-size:14px;line-height:1.35;display:block}
+.row button{font-size:14px;min-height:44px;padding:0 12px;border-width:1px}
+.row [aria-pressed=true]{background:var(--ink);color:var(--on)}
+a{color:inherit}.note{margin:20px 0 0;max-width:65ch}
+.week{margin-top:10px;text-align:left}
+#home .week p,#done .week p{margin:0;max-width:none;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 12px}.week p b{font:700 26px/1 "Barlow Condensed","Arial Narrow",sans-serif}.week p span{font-size:14px}
+.week div{display:flex;justify-content:space-between;margin-top:6px}.week div span{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;border:1.5px solid transparent}
+.week .now{border-color:var(--ink)}.week .on{background:var(--ink);color:var(--on)}
+.week svg{width:18px}.week path{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#install{width:100%;margin-top:10px}#hello{margin:10px 0 0;font-weight:600}
+details{margin-top:20px;border-top:1px solid var(--line)}summary{font-weight:600;min-height:48px;display:flex;align-items:center;cursor:pointer}
+textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:inherit;background:none;border:2px solid var(--ink);border-radius:12px;padding:10px;margin:4px 0 10px}
+.two{display:flex;flex-wrap:wrap;gap:10px}
+/* run */
+#run{position:relative;height:100%;min-height:440px;overflow:hidden;background:var(--b2);display:grid;grid-template-rows:auto auto minmax(70px,1fr) auto auto auto;padding:10px max(16px,4vw) 14px;isolation:isolate}
+#run,#run[data-k=work]{--b1:var(--work);--b2:var(--work2)}
+#run[data-k=rest]{--b1:var(--rest);--b2:var(--rest2)}
+#run[data-k=warm]{--b1:var(--warm);--b2:var(--warm2)}
+#drain{position:absolute;inset:0;background:var(--b1);transform-origin:bottom;z-index:-1}
+.bar{display:flex;gap:8px;align-items:center}
+.bar p{margin:0;flex:1;line-height:1.25}
+.bar button{min-height:44px;padding:0 14px;font-size:15px}
+#track{display:flex;gap:3px;margin-top:8px}#track i{height:8px;border-radius:4px;overflow:hidden;background:color-mix(in srgb,var(--ink) 22%,transparent)}#track .gap{opacity:.55}#track b{display:block;height:100%;background:var(--ink)}
+#pic{display:grid;min-height:0;padding:6px 0}
+#pic svg{min-height:0;max-height:100%}
+#what{text-align:center}
+#phase{margin:0;font-weight:600;font-size:18px}
+#name{font-size:clamp(34px,10vw,64px);overflow-wrap:break-word}
+#cue{margin:4px auto 0;max-width:44ch;line-height:1.35;min-height:2.7em}
+#clock{font-size:clamp(120px,min(46vw,30vh),300px);line-height:.82;text-align:center;font-variant-numeric:tabular-nums;padding:8px 0 12px}
+#next{text-align:center;margin:0 0 12px;font-size:18px;line-height:1.3}
+#next b{font-weight:600}
+.ctl{display:grid;grid-template-columns:1fr 1.7fr 1fr;gap:10px;max-width:620px;width:100%;margin:auto}
+.ctl button{min-height:64px;padding:0 6px;font-size:18px}
+#easy{display:block;margin:0 auto 10px;min-height:44px;font-size:15px}
+@media(orientation:landscape) and (max-height:560px){
+ #run{min-height:300px;grid-template:auto auto minmax(0,1fr) auto auto/1fr 1fr;column-gap:24px}
+ .bar,#track{grid-column:1/-1}#pic{grid-area:3/1}#what{grid-area:4/1/6/2}#clock{grid-area:3/2;font-size:min(48vh,26vw);align-self:center}
+ #foot{grid-area:4/2/6/3;align-self:end}#name{font-size:32px}#cue{min-height:0;font-size:15px}.ctl button{min-height:50px}}
+/* done */
+#done{position:relative;overflow:hidden;min-height:100%;display:grid;grid-template-columns:minmax(0,440px);place-content:center;justify-items:center;text-align:center;gap:14px;padding:20px 16px}
+#done .fig{height:clamp(110px,22vh,190px);width:280px}
+#done h2{font-size:56px}#done p{margin:0;max-width:40ch}#done .week{width:100%}
+#feel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}#feel p{grid-column:1/-1;justify-self:center;font-weight:600}#feel button{padding:0 4px}
+#feel [aria-pressed=true]{background:var(--ink);color:var(--on)}#again{width:100%;min-height:56px}#undo{border:0;font-size:15px;text-decoration:underline;min-height:44px}
+#bits{position:absolute;inset:0;pointer-events:none}#bits i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall linear both}
+@keyframes fall{to{transform:translate(var(--x),110vh) rotate(700deg)}}
+</style>
+</head>
+<body>
+<main id="home">
+ <div class="top">
+  <h1>Daily calisthenics for longevity</h1>
+  <svg class="fig" id="hero" viewBox="0 0 200 130" role="img" aria-label="A figure doing an exercise"></svg>
+  <div class="week" id="week"></div>
+  <div class="pick" id="pick" role="group" aria-label="Workout length"></div>
+  <button class="solid" id="go">Start</button>
+  <button id="install" hidden>Install on this phone</button>
+  <p id="hello" role="status" hidden></p>
+  <div class="opts">
+   <label><input type="checkbox" id="snd" checked>Sound</label>
+   <label><input type="checkbox" id="voice" checked>Say the exercise names</label>
+  </div>
+ </div>
+ <div class="list"><div>
+  <h2 id="ltitle"></h2>
+  <button id="all"></button>
+  <div id="moves"></div>
+  <p class="note" id="guess"></p>
+  <p class="note">Stop if something hurts or you feel dizzy. If you hear nothing, turn up your phone's media volume.</p>
+  <details><summary>Back up or move your streak</summary>
+   <p>Your workouts are saved on this phone only. Copy the code to keep a backup, or paste one here to bring workouts in.</p>
+   <textarea id="bcode" aria-label="Backup code" autocomplete="off" spellcheck="false"></textarea>
+   <div class="two"><button id="bcopy">Copy my code</button><button id="badd">Add from code</button></div>
+   <p id="bmsg" role="status"></p></details>
+  <p class="note">Free and open source. <a href="https://github.com/micahmount/daily-calisthenics-for-longevity">See the code</a>. <span id="version">Version __BUILD__</span></p>
+ </div></div>
+</main>
+<main id="run" hidden>
+ <div id="drain"></div>
+ <div class="bar"><p id="where"></p><button id="mute"></button><button id="end">End</button></div>
+ <div id="track" aria-hidden="true"></div>
+ <div id="pic"><svg class="fig" id="fig" viewBox="0 -4 200 134" aria-hidden="true"></svg></div>
+ <div id="what"><p id="phase"></p><h2 id="name" aria-live="polite"></h2><p id="cue"></p></div>
+ <div id="clock" class="big" role="timer"></div>
+ <div id="foot"><button id="easy"></button><p id="next"></p>
+ <div class="ctl"><button id="back">Back</button><button class="solid" id="pause">Pause</button><button id="skip">Skip</button></div></div>
+</main>
+<main id="done" hidden>
+ <svg class="fig" id="dfig" viewBox="0 -10 200 140" aria-hidden="true"></svg>
+ <h2 id="dtitle"></h2><p id="dsum"></p>
+ <div class="week" id="dweek"></div>
+ <div id="feel" role="group" aria-label="How did it feel?"><p>How did it feel?</p><button data-f="easy">Easy</button><button data-f="right">Just right</button><button data-f="hard">Hard</button></div>
+ <p id="advice" role="status"></p><button id="level" hidden></button>
+ <button class="solid" id="again">Back to start</button><button id="undo">Don't count this one</button>
+ <div id="bits" aria-hidden="true"></div>
+</main>
+<script src="moves.js"></script>
+<script src="log.js"></script>
+<script src="app.js"></script>
+<script src="pwa.js"></script>
+</body>
+</html>

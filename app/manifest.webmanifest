@@ -1,0 +1,49 @@
+{
+ "id": "./",
+ "name": "Daily calisthenics for longevity",
+ "short_name": "DCL",
+ "description": "Follow-along 5, 10 and 15 minute bodyweight workouts.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#ffd21f",
+ "theme_color": "#ffd21f",
+ "categories": [
+  "fitness",
+  "health"
+ ],
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-mask-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "shot-1.png",
+   "sizes": "780x1560",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "Pick a length"
+  },
+  {
+   "src": "shot-2.png",
+   "sizes": "780x1560",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "Follow along"
+  }
+ ]
+}
