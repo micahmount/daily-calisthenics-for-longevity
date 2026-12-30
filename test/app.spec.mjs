@@ -43,7 +43,8 @@ for (const w of library.WORKOUTS) test(`${w.name} runs to the end and is saved`,
   await page.tap(`[data-id=${w.id}]`);
   await page.tap('#lgo');
   await wait(page, (len + 2) * 60);
-  await expect(page.locator('#dtitle')).toHaveText('Workout done');
+  await expect(page.locator('#dtitle')).toHaveText('Day 1');
+  await expect(page.locator('#dstick')).toBeVisible();
   await page.tap('[data-f=right]');
   await page.reload();
   await expect(page.locator('#week')).toContainText('1 day streak');
@@ -189,6 +190,7 @@ test('pause holds the clock, and a mostly skipped workout does not count', async
   await page.tap('#pause');
   while (await page.isVisible('#skip')) await page.tap('#skip');
   await expect(page.locator('#dtitle')).toHaveText('Workout ended');
+  await expect(page.locator('#dstick')).toBeHidden();
   expect(await page.evaluate(() => Log.list().length)).toBe(0);
 });
 

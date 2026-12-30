@@ -162,8 +162,8 @@ function finish() {
   const n = Log.stats().streak;
   say(counts ? `Workout done. ${n > 1 ? `That makes ${n} days in a row.` : 'Day one is in the bag.'}` : 'Workout ended.');
   $('dsum').textContent = `${W.name}, ${minutesOf(W)} minutes. ${done} of ${of} moves done.` + (counts ? '' : ' Finish at least half the moves for it to count toward your streak.');
-  $('dtitle').textContent = !counts ? 'Workout ended' : n > 1 ? `${n} days in a row` : 'Workout done';
-  $('feel').hidden = $('undo').hidden = !counts; $('advice').textContent = ''; $('level').hidden = true;
+  $('dtitle').textContent = counts ? `Day ${n}` : 'Workout ended';
+  $('feel').hidden = $('undo').hidden = $('dstick').hidden = !counts; $('advice').textContent = ''; $('level').hidden = true;
   for (const b of $('feel').querySelectorAll('button')) b.setAttribute('aria-pressed', false);
   picked = false; week($('dweek')); view('done'); if (counts) confetti();
 }
@@ -476,6 +476,7 @@ requestAnimationFrame(function frame(now) {
   requestAnimationFrame(frame);
 });
 
+draw($('stick'), 'plank', 0); $('stick').querySelector('line').remove();   // the first line is the floor
 Log.load(); renderHome();
 Log.on = () => { if (state === 'home') renderHome(); else if (state === 'done') week($('dweek')); };
 }

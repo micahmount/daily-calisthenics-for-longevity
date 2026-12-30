@@ -63,7 +63,7 @@ a{color:inherit}.note{margin:20px 0 0;max-width:65ch}
 .week .now{border-color:var(--ink)}.week .on{background:var(--ink);color:var(--on)}
 .week svg{width:18px}.week path{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 #moved{margin:10px 0 16px;padding:14px;background:var(--panel);border-radius:12px}#moved p{margin:0}#movego{width:100%;margin-top:12px}#moved #movecode{margin-top:12px}
-#tagline{margin:6px 0 0;font-weight:600;font-size:18px;line-height:1.2}.title{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}#profile{flex:none;display:grid;justify-items:center;gap:3px;border:0;padding:0 4px;font-size:13px;margin:-4px -4px 0 0}#profile svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#tagline{display:flex;align-items:flex-end;gap:10px;margin:6px 0 0;font-weight:600;font-size:18px;line-height:1.2}#stick{width:72px;height:26px;margin-bottom:3px}.title{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}#profile{flex:none;display:grid;justify-items:center;gap:3px;border:0;padding:0 4px;font-size:13px;margin:-4px -4px 0 0}#profile svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #install{width:100%;margin-top:10px}#hello{margin:10px 0 0;font-weight:600}
 details{margin-top:20px;border-top:1px solid var(--line)}summary{font-weight:600;min-height:48px;display:flex;align-items:center;cursor:pointer}
 textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:inherit;background:none;border:2px solid var(--ink);border-radius:12px;padding:10px;margin:4px 0 10px}
@@ -131,7 +131,7 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
 /* done */
 #done{position:relative;overflow:hidden;min-height:100%;display:grid;grid-template-columns:minmax(0,440px);place-content:center;justify-items:center;text-align:center;gap:14px;padding:calc(20px + env(safe-area-inset-top,0px)) 16px calc(20px + var(--edge))}
 #done .fig{height:clamp(110px,22vh,190px);width:280px}
-#done h2{font-size:56px}#done p{margin:0;max-width:40ch}#done .week{width:100%}
+#done h2{font-size:56px}#dstick{margin-top:-10px!important;font-weight:600;font-size:20px}#done p{margin:0;max-width:40ch}#done .week{width:100%}
 #feel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}#feel p{grid-column:1/-1;justify-self:center;font-weight:600}#feel button{padding:0 4px}
 #feel [aria-pressed=true]{background:var(--ink);color:var(--on)}#again{width:100%;min-height:56px}#undo{border:0;font-size:15px;text-decoration:underline;min-height:44px}
 #bits{position:absolute;inset:0;pointer-events:none}#bits i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall linear both}
@@ -141,7 +141,7 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
 <body>
 <main id="home">
  <div class="top">
-  <div class="title"><div><h1>Daily Calisthenics</h1><p id="tagline">Stick with it.</p></div>
+  <div class="title"><div><h1>Daily Calisthenics</h1><p id="tagline">Stick with it<svg class="fig" id="stick" viewBox="52 82 116 42" aria-hidden="true"></svg></p></div>
    <button id="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-4 3.6-6 7.5-6s6.9 2 7.5 6"/></svg>Profile</button></div>
   <svg class="fig" id="hero" viewBox="0 0 200 130" role="img" aria-label="A figure doing an exercise"></svg>
   <div id="moved" hidden>
@@ -191,7 +191,7 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
 </main>
 <main id="done" hidden>
  <svg class="fig" id="dfig" viewBox="0 -10 200 140" aria-hidden="true"></svg>
- <h2 id="dtitle"></h2><p id="dsum"></p>
+ <h2 id="dtitle"></h2><p id="dstick">Stick with it.</p><p id="dsum"></p>
  <div class="week" id="dweek"></div>
  <div id="feel" role="group" aria-label="How did it feel?"><p>How did it feel?</p><button data-f="easy">Easy</button><button data-f="right">Just right</button><button data-f="hard">Hard</button></div>
  <p id="advice" role="status"></p><button id="level" hidden></button>
