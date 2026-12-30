@@ -337,9 +337,39 @@ const screens = {
       (used.length ? `<h2>In these workouts</h2>` + used.map(listed).join('') : '')];
   }
 };
+// ---------- account: there is none in the free app, so it says what Pro will add ----------
+const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 11l4 4 8-9"/></svg>';
+const joined = () => `<h2 tabindex="-1">You are on the list</h2><p>We will write to ${esc(Interest.mine.email)} when Pro opens.</p><div class="acts"><button data-pro="leave">Take me off the list</button></div><p id="promsg" role="status"></p>`;
+Object.assign(screens, {
+  account: () => ['<h1>Account</h1><p>You don\'t need one. This app is free, and your workouts stay on this phone.</p>',
+    `<h2>Pro<span class="soon">Coming later</span></h2><p>${esc(PRO.about)} Everything you use today stays free.</p>
+    <ul class="pro">${PRO.features.map(([name, text]) => `<li>${TICK}<div><b>${esc(name)}</b><small>${esc(text)}</small></div></li>`).join('')}</ul>
+    <p class="price"><b class="num">${esc(PRO.year)}</b>or ${esc(PRO.month)}. This is the price we have in mind.</p>` +
+    (Interest.mine ? joined() : '<button class="solid add" data-go="interest">Join the interest list</button><p>Pro isn\'t built yet. Joining helps decide whether it will be.</p>')],
+  interest: () => [Interest.mine ? '<h1>Interest list</h1><p>Thank you. This helps decide what gets built.</p>' : '<h1>Join the interest list</h1><p>Be the first to know when Pro opens. You are not buying anything.</p>',
+    Interest.mine ? joined() : `<h2 id="ask">Would you pay ${esc(PRO.year)} for Pro?</h2>
+    <div class="two level" role="group" aria-labelledby="ask">${[['yes', 'Yes'], ['maybe', 'Maybe'], ['no', 'No']].map(([v, t]) => `<button data-pro="${v}" aria-pressed="false">${t}</button>`).join('')}</div>
+    <label class="field">Email<input id="email" type="email" inputmode="email" autocomplete="email" maxlength="254" aria-describedby="promsg"></label>
+    <button class="solid add" data-pro="join">Join</button><p id="promsg" role="status"></p>
+    <p class="note">We keep your email, your answer, the price shown and the date, only to plan Pro and tell you about it. Your workouts are not sent. You can take yourself off the list here at any time.</p>`]
+});
+async function pro(b) {
+  const a = b.dataset.pro, box = $('email'), say = t => { if ($('promsg')) $('promsg').textContent = t; };
+  if (a !== 'join' && a !== 'leave') { for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b); return say(''); }
+  const answer = $('llist').querySelector('.level [aria-pressed=true]')?.dataset.pro;
+  if (a === 'join' && !answer) return say('Pick Yes, Maybe or No first.');
+  if (a === 'join' && !(box.value.trim() && box.checkValidity())) { say('Type your email address.'); return box.focus(); }
+  b.disabled = true; say('One moment.');
+  const error = await (a === 'join' ? Interest.join(box.value.trim(), answer) : Interest.leave());
+  if (!b.isConnected) return;                        // the person has left this screen
+  b.disabled = false; if (error) return say(error);
+  renderLib(); $('llist').querySelector('h2').focus(a === 'join' ? {} : { preventScroll: true });
+}
+$('account').onclick = () => { trail = [{ go: 'home' }]; openLib('account'); };
+
 function renderLib() {
   const here = trail[trail.length - 1], { go, id } = here, [top, list] = screens[go](id), from = trail[trail.length - 2];
-  $('ltop').innerHTML = (from ? `<button id="up">${here.go === 'choose' ? 'Done' : `Back to ${from.go}`}</button>` : '') + top;
+  $('ltop').innerHTML = (from ? `<button id="up">${here.go === 'choose' ? 'Done' : `Back to ${from.go === 'home' ? 'today' : from.go}`}</button>` : '') + top;
   $('llist').innerHTML = list;
   for (const v of $('lib').querySelectorAll('svg[data-p]')) draw(v, v.dataset.p, 1);
 }
@@ -376,9 +406,10 @@ function act(b, here) {
 $('lib').oninput = e => { if (e.target.id === 'wname') { S.draft.name = e.target.value; store.set(); } };
 $('lib').onclick = e => {
   const b = e.target.closest('button'), here = trail[trail.length - 1]; if (!b) return;
-  if (b.id === 'up') { trail.pop(); renderLib(); scrollTo(0, trail[trail.length - 1].at || 0); }
+  if (b.id === 'up') { trail.pop(); if (trail[trail.length - 1].go === 'home') { trail = []; return home(); } renderLib(); scrollTo(0, trail[trail.length - 1].at || 0); }
   else if (b.id === 'lgo') { pick(workoutById(b.dataset.id)); picked = true; store.set(); start(); }
   else if (b.dataset.go) { if (b.dataset.go === 'choose') focusOn = b.dataset.id === 'work' ? '' : 'Warm-up and stretch'; openLib(b.dataset.go, b.dataset.id); }
+  else if (b.dataset.pro) pro(b);
   else if (b.dataset.act) act(b, here);
   else if ('f' in b.dataset) { focusOn = b.dataset.f === 'All' ? '' : b.dataset.f; renderLib(); $('ltop').querySelector(`[data-f="${b.dataset.f}"]`).focus(); }
   else if ('std' in b.dataset) { S.std[here.id] = !!b.dataset.std; store.set(); renderLib(); $('ltop').querySelector(`[data-std="${b.dataset.std}"]`).focus(); }

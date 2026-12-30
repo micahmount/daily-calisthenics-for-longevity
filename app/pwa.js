@@ -19,7 +19,7 @@ new MutationObserver(() => { if (away() && !history.state?.workout) history.push
 addEventListener('popstate', () => {
   if (!$('done').hidden) $('again').click();
   else if (!$('lib').hidden) {
-    if ($('up')) { $('up').click(); history.pushState({ workout: 1 }, ''); } else $('tabs').querySelector('[data-t=home]').click();
+    if ($('up')) { $('up').click(); if (away()) history.pushState({ workout: 1 }, ''); } else $('tabs').querySelector('[data-t=home]').click();
   }
   else if (!$('run').hidden) {
     if ($('pause').textContent === 'Pause') { $('pause').click(); history.pushState({ workout: 1 }, ''); } else $('end').click();
@@ -57,6 +57,7 @@ const fromLink = () => {
 fromLink(); addEventListener('hashchange', fromLink);
 
 // ---------- the move: the part after # stays in the browser and is never sent to a server ----------
-$('moved').hidden = !moved; $('movecode').hidden = !('standalone' in navigator);      // only iPhones and iPads have it
+$('moved').hidden = !moved; $('account').hidden = moved;   // GitHub Pages is not for selling, and has no interest list
+ $('movecode').hidden = !('standalone' in navigator);      // only iPhones and iPads have it
 $('movego').onclick = () => window.open('https://dailycalisthenics.app/' + (Log.list().length || Mine.all.length ? '#streak=' + encodeURIComponent(pack()) : ''), '_blank', 'noopener');
 }

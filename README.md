@@ -18,6 +18,8 @@ A free workout app for your phone: follow along with 5, 10 or 15 minutes of body
 - **Android:** open the link in Chrome and tap **Install on this phone**, or choose **Add to Home screen** in Chrome's menu.
 - **iPhone:** open the link in Safari, tap **Share**, then **Add to Home Screen**.
 
+The app sends nothing about you, unless you choose to join the interest list for the planned Pro version. That sends your email address and your answer to one question, which `server/worker.js` keeps.
+
 Your workouts are saved only on your device. To move them to another phone, use **Back up or move your workouts** at the bottom of the start screen.
 
 Stop if something hurts or you feel dizzy. This app is not medical advice.
@@ -34,6 +36,7 @@ Ideas and fixes are welcome as [issues](https://github.com/micahmount/daily-cali
 | `mine.js` | Workouts people build themselves |
 | `app.js` | The timer and screens |
 | `log.js` | Finished workouts and the streak |
+| `pro.js` | What the Account screen says about the planned Pro version, and joining its interest list |
 | `pwa.js`, `sw.js` | Installing, working offline and backup codes |
 
 You need [Node.js](https://nodejs.org) 22 or newer.
