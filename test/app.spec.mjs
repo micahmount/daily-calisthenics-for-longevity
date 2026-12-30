@@ -262,7 +262,8 @@ test('leaving the list after joining again on another phone explains what to do'
 
 test('joining with no connection says so and keeps what was typed', async ({ page, open }) => {
   await open();
-  await page.route('**/api/interest', r => r.abort());
+  // Not page.route: in WebKit it misses requests once the service worker is running, and the sign-up would go through.
+  await page.evaluate(() => { fetch = async () => { throw new TypeError('offline'); }; });
   await page.tap('#account'); await page.tap('[data-go=interest]'); await page.tap('[data-pro=no]');
   await page.fill('#email', 'someone@example.com'); await page.tap('[data-pro=join]');
   await expect(page.locator('#promsg')).toContainText('No connection');
