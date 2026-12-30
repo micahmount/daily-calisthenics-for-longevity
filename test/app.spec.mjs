@@ -349,6 +349,17 @@ test('the interest list refuses bad sign-ups, other websites and strangers', asy
   expect(list.people()).toEqual([]);
 });
 
+test('the interest list gives its counts, and nothing else, only to the owner', async () => {
+  const list = newList(), at = 'https://dailycalisthenics.app/api/interest';
+  const get = (key, method = 'GET') => list.call(new Request(at + '/counts', { method, headers: key ? { authorization: `Bearer ${key}` } : {} }));
+  for (const bad of [undefined, 'wrong', 'x'.repeat(64)]) expect((await get(bad)).status).toBe(403);
+  expect((await get('counts key', 'POST')).status).toBe(405);
+  expect(await (await get('counts key')).json()).toEqual({ total: 0, yes: 0, maybe: 0, no: 0, week: 0 });
+  for (const [i, answer] of ['yes', 'yes', 'maybe', 'no'].entries()) await list.call(new Request(at, { method: 'POST', headers: { origin: 'https://dailycalisthenics.app' },
+    body: JSON.stringify({ email: `a${i}@example.com`, answer, price: '$29.99 a year', key: 'a'.repeat(32) }) }));
+  expect(await (await get('counts key')).json()).toEqual({ total: 4, yes: 2, maybe: 1, no: 1, week: 4 });
+});
+
 test('the app opens offline, and a new version arrives by the second opening', async ({ page, context, open, server, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright can only control service workers in Chromium');
   await open({ clock: false });

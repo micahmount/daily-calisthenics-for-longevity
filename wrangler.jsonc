@@ -6,6 +6,9 @@
   "routes": [{ "pattern": "dailycalisthenics.app", "custom_domain": true }],
   // The interest list for Pro. Removing or renaming InterestList would delete everyone on it.
   "main": "server/worker.js",
+  // The hash of the key that may read how many people joined. The key itself is never kept here. To replace it, make a new
+  // key and put its hash here: openssl rand -hex 32 | tr -d '\n' | tee key | sha256sum
+  "vars": { "COUNTS_KEY_SHA256": "f2a290422a03c5c4c072ad7d0828f9d2be690a813b0990fff946c8725cf531cc" },
   "durable_objects": { "bindings": [{ "name": "LIST", "class_name": "InterestList" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["InterestList"] }],
   "ratelimits": [{ "name": "LIMIT", "namespace_id": "1", "simple": { "limit": 10, "period": 60 } }],

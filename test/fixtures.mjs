@@ -1,5 +1,6 @@
 // Serves the built app under a subfolder, as on GitHub Pages, and opens it with a clock the tests control.
 import { test as base, expect } from '@playwright/test';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname } from 'node:path';
@@ -20,7 +21,7 @@ export const library = vm.runInNewContext(['poses', 'exercises', 'mine', 'workou
 export function newList() {
   const db = new DatabaseSync(':memory:'), all = (q, ...v) => { const s = db.prepare(q); return s.all(...v); };
   const object = new InterestList({ storage: { sql: { exec: (q, ...v) => { const rows = all(q, ...v); return { toArray: () => rows }; } } } });
-  const env = { LIST: { idFromName: n => n, get: () => ({ fetch: (u, o) => object.fetch(new Request(u, o)) }) } };
+  const env = { COUNTS_KEY_SHA256: createHash('sha256').update('counts key').digest('hex'), LIST: { idFromName: n => n, get: () => ({ fetch: (u, o) => object.fetch(new Request(u, o)) }) } };
   return { people: () => all('SELECT * FROM people').map(r => ({ ...r })), call: req => worker.fetch(req, env) };
 }
 
