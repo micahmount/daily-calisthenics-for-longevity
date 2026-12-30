@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Daily calisthenics for longevity</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Follow-along 5, 10 and 15 minute bodyweight workouts.">
+<meta name="description" content="Stick with it. Follow-along 5, 10 and 15 minute bodyweight workouts.">
 <meta name="theme-color" content="#ffd21f" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1c1700" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -63,7 +63,7 @@ a{color:inherit}.note{margin:20px 0 0;max-width:65ch}
 .week .now{border-color:var(--ink)}.week .on{background:var(--ink);color:var(--on)}
 .week svg{width:18px}.week path{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 #moved{margin:10px 0 16px;padding:14px;background:var(--panel);border-radius:12px}#moved p{margin:0}#movego{width:100%;margin-top:12px}#moved #movecode{margin-top:12px}
-.title{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}#account{flex:none;display:grid;justify-items:center;gap:3px;border:0;padding:0 4px;font-size:13px;margin:-4px -4px 0 0}#account svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#tagline{margin:6px 0 0;font-weight:600;font-size:18px;line-height:1.2}.title{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}#profile{flex:none;display:grid;justify-items:center;gap:3px;border:0;padding:0 4px;font-size:13px;margin:-4px -4px 0 0}#profile svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #install{width:100%;margin-top:10px}#hello{margin:10px 0 0;font-weight:600}
 details{margin-top:20px;border-top:1px solid var(--line)}summary{font-weight:600;min-height:48px;display:flex;align-items:center;cursor:pointer}
 textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:inherit;background:none;border:2px solid var(--ink);border-radius:12px;padding:10px;margin:4px 0 10px}
@@ -93,11 +93,13 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
 .pickable{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border-bottom:1px solid var(--line)}.pickable .item{border:0}.pickable .item:last-child{grid-column:1/-1;grid-template-columns:64px minmax(0,1fr) 44px}
 .pickable .item i{font:600 24px Barlow,system-ui,sans-serif}.pickable div{display:grid;grid-template-columns:44px 26px 44px;align-items:center}.pickable output{text-align:center;font:700 26px "Barlow Condensed","Arial Narrow",sans-serif}.pickable div button{padding:0;min-height:44px;font-size:24px}
 @media(max-width:379px){.pickable .item,.pickable .item:last-child{grid-template-columns:minmax(0,1fr) auto}.pickable .fig{display:none}}
-/* account and Pro */
+/* profile and Pro */
 .pro{list-style:none;margin:14px 0 0;padding:0}#llist .pro{padding:0}#llist .pro li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:12px 0;margin:0;border-top:1px solid var(--line)}.pro svg{width:28px;height:28px;padding:6px;border-radius:50%;background:var(--work);fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .pro b{display:block;font-weight:600;font-size:17px;line-height:1.3}.pro small{display:block;font-size:15px;line-height:1.4;margin-top:2px}
-#llist .price{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.price b{display:block;font-size:30px}.soon{display:inline-block;margin-left:10px;padding:5px 10px;border-radius:99px;background:var(--work);font:600 14px/1 Barlow,system-ui,sans-serif;vertical-align:middle}
-#email{width:100%;min-height:52px;margin:4px 0 0;padding:0 12px;font:16px Barlow,system-ui,sans-serif;color:inherit;background:none;border:2px solid var(--ink);border-radius:12px}#lib h2:focus{outline:0}
+#llist .price{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.price b{display:block;font-size:30px}.soon{display:inline-block;margin-left:10px;padding:5px 10px;border-radius:99px;background:var(--work);font:600 14px/1 Barlow,system-ui,sans-serif;vertical-align:middle}.top .soon{background:var(--panel)}
+#email,.inp{width:100%;min-height:52px;margin:4px 0 0;padding:0 12px;font:16px Barlow,system-ui,sans-serif;color:inherit;background:none;border:2px solid var(--ink);border-radius:12px}#lib h2:focus{outline:0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.unit{position:relative;display:block}.unit i{position:absolute;right:14px;bottom:0;line-height:52px;font-style:normal;font-weight:400}.unit .inp{padding-right:40px}.field small{display:block;font-weight:400;font-size:15px;line-height:1.35}.bad{min-height:0}
+#llist .field{margin-top:18px}#llist h2+.field{margin-top:8px}#avoid{margin-bottom:0;font-weight:400}
 .chips [aria-pressed=true],.level [aria-pressed=true]{background:var(--ink);color:var(--on)}
 /* run */
 #run{position:relative;height:100%;min-height:440px;overflow:hidden;background:var(--b2);display:grid;grid-template-rows:auto auto minmax(70px,1fr) auto auto auto;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,4vw,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)) max(14px,var(--edge));isolation:isolate}
@@ -139,8 +141,8 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
 <body>
 <main id="home">
  <div class="top">
-  <div class="title"><h1>Daily calisthenics for longevity</h1>
-   <button id="account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-4 3.6-6 7.5-6s6.9 2 7.5 6"/></svg>Account</button></div>
+  <div class="title"><div><h1>Daily calisthenics for longevity</h1><p id="tagline">Stick with it.</p></div>
+   <button id="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-4 3.6-6 7.5-6s6.9 2 7.5 6"/></svg>Profile</button></div>
   <svg class="fig" id="hero" viewBox="0 0 200 130" role="img" aria-label="A figure doing an exercise"></svg>
   <div id="moved" hidden>
    <p><b>This app has moved to dailycalisthenics.app.</b> Take your workouts with you, install the app from there, then delete this one.</p>
@@ -164,7 +166,7 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
   <p class="note">You need no equipment. Moves start on the easier version, which suits your first two weeks. After that, switch one or two at a time to standard.</p>
   <p class="note">Stop if something hurts or you feel dizzy. If you hear nothing, turn up your phone's media volume.</p>
   <details><summary>Back up or move your workouts</summary>
-   <p>Your workouts are saved on this phone only. Copy the code to keep a backup, or paste one here to bring workouts in.</p>
+   <p>Your workouts and profile are saved on this phone only. Copy the code to keep a backup, or paste one here to bring them in. The code includes your profile, so keep it private.</p>
    <textarea id="bcode" aria-label="Backup code" autocomplete="off" spellcheck="false"></textarea>
    <div class="two"><button id="bcopy">Copy my code</button><button id="badd">Add from code</button></div>
    <p id="bmsg" role="status"></p></details>
@@ -201,6 +203,7 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
 <script src="mine.js"></script>
 <script src="workouts.js"></script>
 <script src="log.js"></script>
+<script src="profile.js"></script>
 <script src="pro.js"></script>
 <script src="app.js"></script>
 <script src="pwa.js"></script>

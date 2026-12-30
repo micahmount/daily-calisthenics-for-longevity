@@ -10,7 +10,7 @@ const store = {
 const S = Object.assign({ sound: true, voice: true, std: {} }, store.get());
 const isEasy = id => !!EXERCISES[id].easy && !S.std[id];
 const daily = WORKOUTS.filter(w => w.daily);
-Mine.load();
+Mine.load(); Profile.load();
 let W = workoutById(S.workout) || daily[0];         // the workout that is picked or running
 const pick = w => { W = w; S.workout = w.id; };
 
@@ -337,13 +337,28 @@ const screens = {
       (used.length ? `<h2>In these workouts</h2>` + used.map(listed).join('') : '')];
   }
 };
-// ---------- account: there is none in the free app, so it says what Pro will add ----------
+// ---------- profile, and what Pro will add ----------
+const feet = () => { const n = Math.round(Profile.me.cm / 2.54); return Profile.me.cm ? [Math.floor(n / 12), n % 12] : ['', '']; };
+const field = (id, label, value, more = '', unit = '') => `<label class="field">${label}<span class="unit"><input class="inp" id="${id}" value="${esc(String(value ?? ''))}" autocomplete="off" ${more}>${unit && `<i>${unit}</i>`}</span></label>`;
+const digits = 'inputmode="decimal" maxlength="6"', wrong = id => `<p class="bad" id="bad-${id}" role="status"></p>`;
+const options = (k, label, from) => `<h2 id="l-${k}">${label}</h2><div class="chips" role="group" aria-labelledby="l-${k}">${Object.entries(from).map(([v, t]) => `<button id="me-${k}-${v}" data-me="${k}" data-v="${v}" aria-pressed="${[Profile.me[k]].flat().includes(v)}">${t}</button>`).join('')}</div>`;
 const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 11l4 4 8-9"/></svg>';
 const joined = () => `<h2 tabindex="-1">You are on the list</h2><p>We will write to ${esc(Interest.mine.email)} when Pro opens.</p><div class="acts"><button data-pro="leave">Take me off the list</button></div><p id="promsg" role="status"></p>`;
 Object.assign(screens, {
-  account: () => ['<h1>Account</h1><p>You don\'t need one. This app is free, and your workouts stay on this phone.</p>',
-    `<h2>Pro<span class="soon">Coming soon</span></h2><p>${esc(PRO.about)} Everything you use today stays free.</p>
-    <ul class="pro">${PRO.features.map(([name, text]) => `<li>${TICK}<div><b>${esc(name)}</b><small>${esc(text)}</small></div></li>`).join('')}</ul>
+  profile() {
+    const me = Profile.me, m = Profile.metric, [ft, inch] = feet(), unit = (v, t) => `<button id="me-units-${v}" data-me="units" data-v="${v}" aria-pressed="${m === (v === 'metric')}">${t}</button>`;
+    return ['<h1>Profile</h1><p>Fill in what you like. It stays on this phone.</p><div class="acts"><button class="solid" data-go="pro">Upgrade to Pro</button></div>',
+      `<h2>About you</h2>${field('who', 'Name', me.name, 'maxlength="40"')}${field('born', 'Birth year', me.born, 'inputmode="numeric" maxlength="4"')}${wrong('born')}
+      <h2>Height and weight</h2><div class="two level" role="group" aria-label="Units">${unit('us', 'Feet, pounds')}${unit('metric', 'Metric')}</div>
+      ${m ? field('cm', 'Height', me.cm && Math.round(me.cm), digits, 'cm') : `<div class="pair">${field('ft', 'Height', ft, 'inputmode="numeric" maxlength="1" aria-label="Height, feet"', 'ft')}${field('inch', '&nbsp;', inch, 'inputmode="numeric" maxlength="2" aria-label="Height, inches"', 'in')}</div>`}${wrong('cm')}
+      ${field('kg', 'Weight', me.kg && (m ? me.kg : Math.round(me.kg / .45359237)), digits, m ? 'kg' : 'lb')}${wrong('kg')}` +
+      options('goal', 'Main goal', Profile.GOALS) + options('level', 'Where you are now', Profile.LEVELS) + options('gear', 'Equipment you have', Profile.GEAR) +
+      `<h2 id="l-avoid">Injuries or moves to avoid</h2><textarea id="avoid" aria-labelledby="l-avoid" maxlength="300">${esc(me.avoid || '')}</textarea>
+      <p class="note">Changes save as you type. To take your profile to another phone, use the backup code at the bottom of Today.</p>
+      <div class="acts"><button data-me="clear">Clear my profile</button></div>`];
+  },
+  pro: () => [`<h1>Pro<span class="soon">Coming soon</span></h1><p>${esc(PRO.about)} Everything you use today stays free.</p>`,
+    `<h2>What you get</h2><ul class="pro">${PRO.features.map(([name, text]) => `<li>${TICK}<div><b>${esc(name)}</b><small>${esc(text)}</small></div></li>`).join('')}</ul>
     <p class="price"><b class="num">${esc(PRO.year)}</b>or ${esc(PRO.month)}. This is the price we have in mind.</p>` +
     (Interest.mine ? joined() : '<button class="solid add" data-go="interest">Join the interest list</button><p>Pro isn\'t built yet. Joining helps decide whether it will be.</p>')],
   interest: () => [Interest.mine ? '<h1>Interest list</h1><p>Thank you. This helps decide what gets built.</p>' : '<h1>Join the interest list</h1><p>Be the first to know when Pro opens. You are not buying anything.</p>',
@@ -351,7 +366,7 @@ Object.assign(screens, {
     <div class="two level" role="group" aria-labelledby="ask">${[['yes', 'Yes'], ['maybe', 'Maybe'], ['no', 'No']].map(([v, t]) => `<button data-pro="${v}" aria-pressed="false">${t}</button>`).join('')}</div>
     <label class="field">Email<input id="email" type="email" inputmode="email" autocomplete="email" maxlength="254" aria-describedby="promsg"></label>
     <button class="solid add" data-pro="join">Join</button><p id="promsg" role="status"></p>
-    <p class="note">We keep your email, your answer, the price shown and the date, only to plan Pro and tell you about it. Your workouts are not sent. You can take yourself off the list here at any time.</p>`]
+    <p class="note">We keep your email, your answer, the price shown and the date, only to plan Pro and tell you about it. Your workouts and profile are not sent. You can take yourself off the list here at any time.</p>`]
 });
 async function pro(b) {
   const a = b.dataset.pro, box = $('email'), say = t => { if ($('promsg')) $('promsg').textContent = t; };
@@ -365,11 +380,38 @@ async function pro(b) {
   b.disabled = false; if (error) return say(error);
   renderLib(); $('llist').querySelector('h2').focus(a === 'join' ? {} : { preventScroll: true });
 }
-$('account').onclick = () => { trail = [{ go: 'home' }]; openLib('account'); };
+$('profile').onclick = () => { trail = [{ go: 'home' }]; openLib('profile'); };
+// Turns what is in a box into what is saved. Undefined clears it.
+const typed = id => {
+  const v = $(id).value.trim().replace(',', '.'), n = v === '' ? undefined : /^\d+(\.\d+)?$/.test(v) ? +v : NaN;
+  if (id === 'born') return { born: n };
+  if (id === 'cm') return { cm: n };
+  if (id === 'kg') return { kg: Profile.metric || n === undefined ? n : n * .45359237 };
+  const [f, i] = ['ft', 'inch'].map(x => $(x).value.trim());                  // inches may be left out, feet may not
+  return { cm: f === '' && i === '' ? undefined : /^\d$/.test(f) && /^\d*$/.test(i) && +i < 12 ? (f * 12 + +i) * 2.54 : NaN };
+};
+$('lib').addEventListener('input', e => {
+  const { id, value } = e.target;
+  if (id === 'who') Profile.save({ name: value });
+  else if (id === 'avoid') Profile.save({ avoid: value });
+  else if (['born', 'cm', 'kg', 'ft', 'inch'].includes(id)) { Profile.save(typed(id)); $(`bad-${id === 'ft' || id === 'inch' ? 'cm' : id}`).textContent = ''; }
+});
+$('lib').addEventListener('change', e => {
+  const { id } = e.target; if (!['born', 'cm', 'kg', 'ft', 'inch'].includes(id)) return;
+  const [[k, v]] = Object.entries(typed(id)), half = id === 'ft' || id === 'inch' && e.relatedTarget?.id === 'ft';
+  if (v !== undefined && !(k in Profile.me) && !(half && $('inch').value === '')) $(`bad-${k}`).textContent = { born: 'Enter a year, such as 1985.', cm: 'Check your height.', kg: 'Check your weight.' }[k];
+});
+function choose(b) {                                 // a tap on one of the profile's buttons
+  const { me: k, v } = b.dataset, now = Profile.me[k];
+  if (k === 'clear') { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to clear it'; return; } Profile.clear(); renderLib(); scrollTo(0, 0); return $('ltop').querySelector('h1').focus({ preventScroll: true }); }
+  if (k === 'gear') Profile.save({ gear: now?.includes(v) ? now.filter(x => x !== v) : [...now || [], v] });
+  else Profile.save({ [k]: k !== 'units' && now === v ? undefined : v });
+  renderLib(); $(b.id).focus({ preventScroll: true });
+}
 
 function renderLib() {
   const here = trail[trail.length - 1], { go, id } = here, [top, list] = screens[go](id), from = trail[trail.length - 2];
-  $('ltop').innerHTML = (from ? `<button id="up">${here.go === 'choose' ? 'Done' : `Back to ${from.go === 'home' ? 'today' : from.go}`}</button>` : '') + top;
+  $('ltop').innerHTML = (from ? `<button id="up">${here.go === 'choose' ? 'Done' : `Back to ${({ home: 'today', pro: 'Pro' })[from.go] || from.go}`}</button>` : '') + top;
   $('llist').innerHTML = list;
   for (const v of $('lib').querySelectorAll('svg[data-p]')) draw(v, v.dataset.p, 1);
 }
@@ -410,6 +452,7 @@ $('lib').onclick = e => {
   else if (b.id === 'lgo') { pick(workoutById(b.dataset.id)); picked = true; store.set(); start(); }
   else if (b.dataset.go) { if (b.dataset.go === 'choose') focusOn = b.dataset.id === 'work' ? '' : 'Warm-up and stretch'; openLib(b.dataset.go, b.dataset.id); }
   else if (b.dataset.pro) pro(b);
+  else if (b.dataset.me) choose(b);
   else if (b.dataset.act) act(b, here);
   else if ('f' in b.dataset) { focusOn = b.dataset.f === 'All' ? '' : b.dataset.f; renderLib(); $('ltop').querySelector(`[data-f="${b.dataset.f}"]`).focus(); }
   else if ('std' in b.dataset) { S.std[here.id] = !!b.dataset.std; store.set(); renderLib(); $('ltop').querySelector(`[data-std="${b.dataset.std}"]`).focus(); }

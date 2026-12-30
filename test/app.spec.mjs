@@ -219,7 +219,7 @@ test('the old address hands saved workouts to the new one, and only the old one 
   await page.goto(OLD);
   await page.evaluate(e => { Log.save('w1799990000000', e); Mine.save({ id: 'my-1', name: 'Séance 💪', blocks: [{ kind: 'work', rounds: 1, work: 40, rest: 0, exercises: ['squat'] }] }); }, entry('2027-01-12'));
   await expect(page.locator('#moved')).toBeVisible();
-  await expect(page.locator('#account')).toBeHidden();     // nothing about Pro on GitHub Pages
+  await expect(page.locator('#profile')).toBeHidden();     // nothing about Pro on GitHub Pages
   await info.attach('old address', { body: await page.screenshot(), contentType: 'image/png' });
   const [next] = await Promise.all([context.waitForEvent('page'), page.tap('#movego')]);
   await expect(next.locator('#hello')).toHaveText('Added 1 workout to your streak and 1 you built.');
@@ -231,10 +231,59 @@ test('the old address hands saved workouts to the new one, and only the old one 
   expect(sent.join()).not.toContain('streak');
 });
 
+test('a profile is saved on the phone, moves over in the backup code, and can be cleared', async ({ page, open }) => {
+  await open();
+  const sent = []; page.on('request', r => { if (r.method() !== 'GET') sent.push(r.url()); });
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('workout-profile')));
+  await page.tap('#profile'); await page.tap('#me-units-us');
+  await page.fill('#who', 'Zoë "Z" <b>'); await page.fill('#born', '1985'); await page.fill('#ft', '5'); await page.fill('#inch', '11'); await page.fill('#kg', '165');
+  await page.tap('#me-goal-strong'); await page.tap('#me-level-back'); await page.tap('#me-gear-bands'); await page.tap('#me-gear-bar'); await page.tap('#me-gear-bands');
+  await page.fill('#avoid', 'Left knee');
+  const all = { name: 'Zoë "Z" <b>', born: 1985, cm: 180.3, kg: 74.8, goal: 'strong', level: 'back', gear: ['bar'], avoid: 'Left knee', units: 'us' };
+  expect(await saved()).toEqual(all);
+  await page.reload(); await page.tap('#profile');
+  for (const [id, v] of Object.entries({ who: all.name, born: '1985', ft: '5', inch: '11', kg: '165', avoid: 'Left knee' })) await expect(page.locator('#' + id)).toHaveValue(v);
+  await page.tap('#me-units-metric');
+  await expect(page.locator('#cm')).toHaveValue('180'); await expect(page.locator('#kg')).toHaveValue('74.8');
+  await page.tap('#me-goal-strong');                 // a second tap takes the choice back
+  expect((await saved()).goal).toBeUndefined();
+  await page.fill('#born', '85'); await page.locator('#born').blur();
+  await expect(page.locator('#bad-born')).toContainText('such as 1985');
+  expect((await saved()).born).toBeUndefined();
+  await page.fill('#born', '1985');
+  await expect(page.locator('#bad-born')).toBeEmpty();
+
+  await page.tap('#up'); await page.tap('summary'); await page.tap('#bcopy');
+  await expect(page.locator('#bcode')).not.toHaveValue('');
+  const code = await page.inputValue('#bcode');
+  await page.evaluate(() => localStorage.clear()); await page.reload();
+  await page.tap('#profile'); await page.fill('#who', 'Already here'); await page.tap('#up');
+  await page.tap('summary'); await page.fill('#bcode', code); await page.tap('#badd');
+  await expect(page.locator('#bmsg')).toHaveText('Added your profile.');
+  expect(await saved()).toMatchObject({ name: 'Already here', born: 1985, gear: ['bar'], avoid: 'Left knee' });
+  await page.tap('#badd');
+  await expect(page.locator('#bmsg')).toContainText('already here');
+
+  await page.tap('#profile'); await page.tap('[data-me=clear]');
+  expect(await saved()).not.toBeNull();
+  await page.tap('[data-me=clear]');
+  expect(await saved()).toBeNull();
+  await expect(page.locator('#who')).toHaveValue('');
+  expect(await page.evaluate(() => { const ids = [...document.querySelectorAll('[id]')].map(e => e.id); return ids.filter((x, k) => ids.indexOf(x) !== k); }), 'ids used twice').toEqual([]);
+  expect(sent).toEqual([]);
+});
+
+test('a damaged profile keeps only what makes sense', async ({ page, open }) => {
+  await open();
+  const clean = x => page.evaluate(x => Profile.clean(x), x);
+  for (const bad of [null, 5, 'x', [], { name: 5, born: 3000, cm: '180', kg: -1, goal: 'constructor', level: {}, gear: 'bar', units: 'x' }]) expect(await clean(bad)).toEqual({});
+  expect(await clean({ name: ' a ', gear: ['bar', 'nope'], more: 1 })).toEqual({ name: 'a', gear: ['bar'] });
+});
+
 test('people can join the interest list for Pro and leave it again', async ({ page, open, server }) => {
   await open();
   const sent = []; page.on('request', r => { if (r.method() !== 'GET') sent.push(r.postDataJSON()); });
-  await page.tap('#account');
+  await page.tap('#profile'); await page.tap('[data-go=pro]');
   await expect(page.locator('.pro li')).toHaveCount(await page.evaluate(() => PRO.features.length));
   await page.tap('[data-go=interest]');
   await page.tap('[data-pro=join]');
@@ -247,21 +296,23 @@ test('people can join the interest list for Pro and leave it again', async ({ pa
   await expect(page.locator('#llist')).toContainText('You are on the list');
   expect(server.list.people()).toMatchObject([{ email: 'someone@example.com', answer: 'yes', price: await page.evaluate(() => PRO.year) }]);
   expect(Object.keys(sent[0]).sort()).toEqual(['answer', 'email', 'key', 'price']);   // nothing about workouts
-  await page.reload(); await page.tap('#account');
+  await page.reload(); await page.tap('#profile'); await page.tap('[data-go=pro]');
   await expect(page.locator('#llist')).toContainText('Someone@Example.com');
   await page.tap('[data-pro=leave]');
   await expect(page.locator('[data-go=interest]')).toBeVisible();
   expect(server.list.people()).toEqual([]);
   await page.goBack();                               // the phone's own back button
+  await expect(page.locator('#ltop h1')).toHaveText('Profile');
+  await page.goBack();
   await expect(page.locator('#home')).toBeVisible();
 });
 
 test('leaving the list after joining again on another phone explains what to do', async ({ page, open }) => {
   await open();
   await page.evaluate(() => { Interest.keep({ email: 'a@example.com', key: 'old' }); fetch = async () => new Response('{}', { status: 404 }); });
-  await page.tap('#account'); await page.tap('[data-pro=leave]');
+  await page.tap('#profile'); await page.tap('[data-go=pro]'); await page.tap('[data-pro=leave]');
   await expect(page.locator('#promsg')).toContainText('another phone');
-  await page.tap('#up'); await page.tap('#account');
+  await page.tap('#up'); await page.tap('[data-go=pro]');
   await expect(page.locator('[data-go=interest]')).toBeVisible();
 });
 
@@ -269,11 +320,11 @@ test('joining with no connection says so and keeps what was typed', async ({ pag
   await open();
   // Not page.route: in WebKit it misses requests once the service worker is running, and the sign-up would go through.
   await page.evaluate(() => { fetch = async () => { throw new TypeError('offline'); }; });
-  await page.tap('#account'); await page.tap('[data-go=interest]'); await page.tap('[data-pro=no]');
+  await page.tap('#profile'); await page.tap('[data-go=pro]'); await page.tap('[data-go=interest]'); await page.tap('[data-pro=no]');
   await page.fill('#email', 'someone@example.com'); await page.tap('[data-pro=join]');
   await expect(page.locator('#promsg')).toContainText('No connection');
   await expect(page.locator('#email')).toHaveValue('someone@example.com');
-  await page.tap('#up'); await page.tap('#up');
+  await page.tap('#up'); await page.tap('#up'); await page.tap('#up');
   await expect(page.locator('#home')).toBeVisible();
 });
 
