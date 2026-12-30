@@ -350,15 +350,15 @@ const joined = () => `<h2 tabindex="-1">You are on the list</h2><p>We will write
 Object.assign(screens, {
   profile() {
     const me = Profile.me, m = Profile.metric, [ft, inch] = feet(), unit = (v, t) => `<button id="me-units-${v}" data-me="units" data-v="${v}" aria-pressed="${m === (v === 'metric')}">${t}</button>`;
-    return ['<h1>Profile</h1><p>Fill in what you like. It stays on this phone.</p><div class="acts"><button class="solid" data-go="pro">Upgrade to Pro</button></div>',
+    return ['<h1>Profile</h1><p>Fill in what you like. It stays on this phone.</p>' + (PRO.offered ? '<div class="acts"><button class="solid" data-go="pro">Upgrade to Pro</button></div>' : ''),
       `<h2>About you</h2>${field('who', 'Name', me.name, 'maxlength="40"')}${field('born', 'Birth year', me.born, 'inputmode="numeric" maxlength="4"')}${wrong('born')}
       <h2>Height and weight</h2><div class="two level" role="group" aria-label="Units">${unit('us', 'Feet, pounds')}${unit('metric', 'Metric')}</div>
       ${m ? field('cm', 'Height', me.cm && Math.round(me.cm), digits, 'cm') : `<div class="pair">${field('ft', 'Height', ft, 'inputmode="numeric" maxlength="1" aria-label="Height, feet"', 'ft')}${field('inch', '&nbsp;', inch, 'inputmode="numeric" maxlength="2" aria-label="Height, inches"', 'in')}</div>`}${wrong('cm')}
       ${field('kg', 'Weight', me.kg && (m ? me.kg : Math.round(me.kg / .45359237)), digits, m ? 'kg' : 'lb')}${wrong('kg')}` +
       options('goal', 'Main goal', Profile.GOALS) + options('level', 'Where you are now', Profile.LEVELS) + options('gear', 'Equipment you have', Profile.GEAR) +
       `<h2 id="l-avoid">Injuries or moves to avoid</h2><textarea id="avoid" aria-labelledby="l-avoid" maxlength="300">${esc(me.avoid || '')}</textarea>
-      <p class="note">Changes save as you type. To take your profile to another phone, use the backup code at the bottom of Today.</p>
-      <div class="acts"><button data-me="clear">Clear my profile</button></div>`];
+      <p class="note">Changes save as you type. To take everything to another phone, use the backup below.</p>
+      <div class="acts"><button data-me="clear">Clear my profile</button></div><div id="here"></div>`];
   },
   pro: () => [`<h1>Pro<span class="soon">Coming soon</span></h1><p>${esc(PRO.about)} Everything you use today stays free.</p>`,
     `<h2>What you get</h2><ul class="pro">${PRO.features.map(([name, text]) => `<li>${TICK}<div><b>${esc(name)}</b><small>${esc(text)}</small></div></li>`).join('')}</ul>
@@ -412,10 +412,11 @@ function choose(b) {                                 // a tap on one of the prof
   renderLib(); $(b.id).focus({ preventScroll: true });
 }
 
+const backup = $('backup');                          // one element that moves in and out, so it keeps its text and its buttons
 function renderLib() {
   const here = trail[trail.length - 1], { go, id } = here, [top, list] = screens[go](id), from = trail[trail.length - 2];
   $('ltop').innerHTML = (from ? `<button id="up">${here.go === 'choose' ? 'Done' : `Back to ${({ home: 'today', pro: 'Pro' })[from.go] || from.go}`}</button>` : '') + top;
-  $('llist').innerHTML = list;
+  backup.remove(); $('llist').innerHTML = list; $('here')?.replaceWith(backup);
   for (const v of $('lib').querySelectorAll('svg[data-p]')) draw(v, v.dataset.p, 1);
 }
 function openLib(go, id) {
@@ -480,5 +481,9 @@ requestAnimationFrame(function frame(now) {
 });
 
 Log.load(); renderHome();
-Log.on = () => { if (state === 'home') renderHome(); else if (state === 'done') week($('dweek')); };
+Log.on = () => {
+  if (state === 'home') renderHome();
+  else if (state === 'lib' && backup.isConnected) { const id = document.activeElement?.id; renderLib(); if (id) $(id)?.focus({ preventScroll: true }); }   // a backup can fill in the profile
+  else if (state === 'done') week($('dweek'));
+};
 }

@@ -58,7 +58,6 @@ const fromLink = () => {
 fromLink(); addEventListener('hashchange', fromLink);
 
 // ---------- the move: the part after # stays in the browser and is never sent to a server ----------
-$('moved').hidden = !moved; $('profile').hidden = moved;   // GitHub Pages is not for selling, and has no interest list
- $('movecode').hidden = !('standalone' in navigator);      // only iPhones and iPads have it
+$('moved').hidden = !moved; $('movecode').hidden = !('standalone' in navigator);      // only iPhones and iPads have it
 $('movego').onclick = () => window.open('https://dailycalisthenics.app/' + (Log.list().length || Mine.all.length ? '#streak=' + encodeURIComponent(pack()) : ''), '_blank', 'noopener');
 }

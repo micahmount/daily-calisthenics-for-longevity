@@ -22,7 +22,7 @@ A free workout app for your phone: follow along with 5, 10 or 15 minutes of body
 
 The app sends nothing about you, unless you choose to join the interest list for the planned Pro version. That sends your email address and your answer to one question, which `server/worker.js` keeps.
 
-Your workouts and profile are saved only on your device. To move them to another phone, use **Back up or move your workouts** at the bottom of the start screen.
+Your workouts and profile are saved only on your device. To move them to another phone, use **Back up or move your workouts** in your Profile.
 
 Stop if something hurts or you feel dizzy. This app is not medical advice.
 
