@@ -1,0 +1,3 @@
+# For Cloudflare. "no-transform" stops it from adding its visitor-counting script to the page: this app has no tracking.
+/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
