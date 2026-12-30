@@ -7,3 +7,4 @@
 - `app/index.html` and `app/sw.js` contain `__PLACEHOLDERS__` that `scripts/build.mjs` fills in. New files in `app/` are picked up on their own and kept offline.
 - No frameworks or runtime dependencies. Playwright is for tests only.
 - After changing the start or workout screen, run `npm run images` to refresh the install screenshots.
+- The short name is `Workout` and the icon is the figure, chosen by the owner over a `DCL` lettering icon. If an icon changes, give its files new names (see `scripts/images.cjs`), or installed phones keep the old one.
