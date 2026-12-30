@@ -84,6 +84,18 @@ test('the library screens fit', async ({ page, open }, info) => {
   expect(wrong).toEqual({});
 });
 
+test('the account and interest list screens fit', async ({ page, open }, info) => {
+  await open();
+  await page.tap('#account'); expect(await problems(page), 'account').toEqual([]); await shot(page, info, 'account');
+  await page.tap('[data-go=interest]'); await page.tap('[data-pro=yes]'); await page.tap('[data-pro=join]');
+  expect(await problems(page), 'interest list').toEqual([]); await shot(page, info, 'interest list');
+  await page.evaluate(() => Interest.keep({ email: 'a.rather.long.address.for.a.small.phone@some-long-domain.example.com', key: 'a' }));
+  await page.tap('#up'); expect(await problems(page), 'on the list').toEqual([]);
+  await page.evaluate(() => scrollTo(0, 1e6)); await shot(page, info, 'on the list');
+  const last = await page.locator('[data-pro=leave]').boundingBox(), tabs = await page.locator('#tabs').boundingBox();
+  expect(last.y + last.height).toBeLessThanOrEqual(tabs.y);
+});
+
 test('the workout builder fits', async ({ page, open }, info) => {
   await open();
   await page.tap('[data-t=workouts]'); await page.tap('[data-id=upper-15]'); await page.tap('[data-act=copy]');
