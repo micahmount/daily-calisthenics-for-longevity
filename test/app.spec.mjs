@@ -1,6 +1,6 @@
 // What the app does: whole workouts, the streak, backup codes and offline use.
 import { existsSync, readFileSync } from 'node:fs';
-import { dist, entry, expect, library, newList, test, wait } from './fixtures.mjs';
+import { dist, entry, expect, library, test, wait } from './fixtures.mjs';
 
 test('the libraries are complete', () => {
   const { EXERCISES, FOCUS, WORKOUTS, POSES, stepsOf, minutesOf } = library;
@@ -216,14 +216,14 @@ test('a streak moves over with a code or a link, and bad codes are refused', asy
 });
 
 test('the old address hands saved workouts to the new one, and only the old one says the app has moved', async ({ page, context }, info) => {
-  const OLD = 'https://micahmount.github.io/daily-calisthenics-for-longevity/', NEW = 'https://dailycalisthenics.app/', sent = [];
+  const OLD = 'https://micahmount.github.io/daily-calisthenics-for-longevity/', NEW = 'https://dailycalisthenics.app/app/', sent = [];
   for (const base of [OLD, NEW]) await context.route(base + '**', r => { sent.push(r.request().url()); return r.fulfill({ path: dist + (new URL(r.request().url()).href.slice(base.length) || 'index.html') }); });
   await page.goto(OLD);
   await page.evaluate(e => { Log.save('w1799990000000', e); Mine.save({ id: 'my-1', name: 'Séance 💪', blocks: [{ kind: 'work', rounds: 1, work: 40, rest: 0, exercises: ['squat'] }] }); }, entry('2027-01-12'));
   await expect(page.locator('#moved')).toBeVisible();
   await page.tap('#more'); await page.tap('#profile');
   await expect(page.locator('#backup')).toBeVisible();       // people with an iPhone need the code
-  await expect(page.locator('[data-go=pro]')).toHaveCount(0);   // nothing about Pro on GitHub Pages
+  await expect(page.getByText('Upgrade to Pro')).toHaveCount(0);   // nothing about Pro on GitHub Pages, or on other people's copies
   await page.tap('#up');
   await info.attach('old address', { body: await page.screenshot(), contentType: 'image/png' });
   const [next] = await Promise.all([context.waitForEvent('page'), page.tap('#movego')]);
@@ -231,6 +231,8 @@ test('the old address hands saved workouts to the new one, and only the old one 
   await expect(next.locator('#moved')).toBeHidden();
   expect(next.url()).toBe(NEW);
   await next.reload();
+  await next.tap('#more'); await next.tap('#profile');
+  await expect(next.getByRole('link', { name: 'Upgrade to Pro' })).toHaveAttribute('href', 'https://dailycalisthenics.app/#pro');
   expect(await next.evaluate(() => [Log.list().length, Mine.all[0].name])).toEqual([1, 'Séance 💪']);
   expect(await page.evaluate(() => Log.list().length)).toBe(1);      // nothing is taken away from the old address
   expect(sent.join()).not.toContain('streak');
@@ -411,69 +413,6 @@ test("people's own workouts keep their moves, whatever the profile says", async 
   await page.tap('#up'); await page.tap('[data-id=legs-10]'); await expect(page.locator('#llist')).not.toContainText('squat');
   await page.tap('[data-act=copy]'); await page.tap('#save');
   await expect(page.locator('#llist')).not.toContainText('squat');
-});
-
-test('people can join the interest list for Pro and leave it again', async ({ page, open, server }) => {
-  await open();
-  const sent = []; page.on('request', r => { if (r.method() !== 'GET') sent.push(r.postDataJSON()); });
-  await page.tap('#more'); await page.tap('#profile'); await page.tap('[data-go=pro]');
-  await expect(page.locator('.pro li')).toHaveCount(await page.evaluate(() => PRO.features.length));
-  await page.tap('[data-go=interest]');
-  await page.tap('[data-pro=join]');
-  await expect(page.locator('#promsg')).toHaveText('Pick Yes, Maybe or No first.');
-  await page.tap('[data-pro=maybe]'); await page.tap('[data-pro=yes]');
-  await page.fill('#email', 'nonsense'); await page.tap('[data-pro=join]');
-  await expect(page.locator('#promsg')).toHaveText('Type your email address.');
-  expect(sent).toEqual([]);
-  await page.fill('#email', 'Someone@Example.com'); await page.tap('[data-pro=join]');
-  await expect(page.locator('#llist')).toContainText('You are on the list');
-  expect(server.list.people()).toMatchObject([{ email: 'someone@example.com', answer: 'yes', price: await page.evaluate(() => PRO.year) }]);
-  expect(Object.keys(sent[0]).sort()).toEqual(['answer', 'email', 'key', 'price']);   // nothing about workouts
-  await page.reload(); await page.tap('#more'); await page.tap('#profile'); await page.tap('[data-go=pro]');
-  await expect(page.locator('#llist')).toContainText('Someone@Example.com');
-  await page.tap('[data-pro=leave]');
-  await expect(page.locator('[data-go=interest]')).toBeVisible();
-  expect(server.list.people()).toEqual([]);
-  await page.goBack();                               // the phone's own back button
-  await expect(page.locator('#ltop h1')).toHaveText('Profile');
-  await page.goBack();
-  await expect(page.locator('#home')).toBeVisible();
-});
-
-test('leaving the list after joining again on another phone explains what to do', async ({ page, open }) => {
-  await open();
-  await page.evaluate(() => { Interest.keep({ email: 'a@example.com', key: 'old' }); fetch = async () => new Response('{}', { status: 404 }); });
-  await page.tap('#more'); await page.tap('#profile'); await page.tap('[data-go=pro]'); await page.tap('[data-pro=leave]');
-  await expect(page.locator('#promsg')).toContainText('another phone');
-  await page.tap('#up'); await page.tap('[data-go=pro]');
-  await expect(page.locator('[data-go=interest]')).toBeVisible();
-});
-
-test('joining with no connection says so and keeps what was typed', async ({ page, open }) => {
-  await open();
-  // Not page.route: in WebKit it misses requests once the service worker is running, and the sign-up would go through.
-  await page.evaluate(() => { fetch = async () => { throw new TypeError('offline'); }; });
-  await page.tap('#more'); await page.tap('#profile'); await page.tap('[data-go=pro]'); await page.tap('[data-go=interest]'); await page.tap('[data-pro=no]');
-  await page.fill('#email', 'someone@example.com'); await page.tap('[data-pro=join]');
-  await expect(page.locator('#promsg')).toContainText('No connection');
-  await expect(page.locator('#email')).toHaveValue('someone@example.com');
-  await page.tap('#up'); await page.tap('#up'); await page.tap('#up');
-  await expect(page.locator('#home')).toBeVisible();
-});
-
-test('the interest list refuses bad sign-ups, other websites and strangers', async () => {
-  const list = newList(), key = 'a'.repeat(32), good = { email: 'a@example.com', answer: 'yes', price: '$29.99 a year', key };
-  const call = async (method, body, origin = 'https://dailycalisthenics.app') => (await list.call(new Request('https://dailycalisthenics.app/api/interest', { method, headers: { origin }, body: typeof body === 'string' ? body : JSON.stringify(body) }))).status;
-  for (const bad of ['', 'null', '[]', '{', { ...good, email: 'a@b' }, { ...good, email: 5 }, { ...good, email: 'a b@example.com' }, { ...good, answer: 'x' }, { ...good, price: '<b>' }, { ...good, key: '' }, { ...good, more: 'x'.repeat(1000) }]) expect(await call('POST', bad), JSON.stringify(bad)).toBe(400);
-  expect(await call('POST', good, 'https://example.com')).toBe(403);
-  expect(list.people()).toEqual([]);
-  expect(await call('POST', good)).toBe(200);
-  expect(await call('POST', { ...good, email: 'A@example.com ', answer: 'no' })).toBe(200);
-  expect(list.people()).toMatchObject([{ email: 'a@example.com', answer: 'no' }]);
-  expect(await call('DELETE', { ...good, key: 'b'.repeat(32) })).toBe(404);
-  expect(list.people()).toHaveLength(1);
-  expect(await call('DELETE', good)).toBe(200);
-  expect(list.people()).toEqual([]);
 });
 
 test('the app opens offline, and a new version arrives by the second opening', async ({ page, context, open, server, browserName }) => {

@@ -84,7 +84,7 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
 .item .fig{height:44px}.item b{display:block;font-size:17px;font-weight:600;line-height:1.25}.item span small{display:block;font-size:14px;line-height:1.35;margin-top:2px}
 .item i{font-style:normal;font-size:40px;line-height:.9;text-align:center}.item i small{display:block;font:600 13px/1.2 Barlow,system-ui,sans-serif}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.chips button{min-height:44px;padding:0 14px;font-size:15px}.level{margin-top:8px}.level button{flex:1}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.acts button{flex:1;min-height:48px;font-size:16px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.acts button,.acts a{flex:1;min-height:48px;font-size:16px}
 #wname{width:100%;min-height:52px;margin:4px 0 0;padding:0 12px;font:600 18px Barlow,system-ui,sans-serif;color:inherit;background:none;border:2px solid var(--ink);border-radius:12px}
 .field{display:block;margin-top:10px;font-weight:600}.save{display:flex;gap:12px;align-items:center;margin-top:14px}.save p,#lib .top .save p{margin:0;flex:1;line-height:1.25}.save .num{display:block;font-size:34px}.save button{min-height:56px;flex:1.4;font-size:19px}button:disabled{opacity:.45;cursor:default}
 .step{display:grid;grid-template-columns:minmax(0,1fr) 48px 84px 48px;align-items:center;gap:6px;margin-top:8px}.step output{text-align:center;font-weight:600}.step button{padding:0;font-size:24px}
@@ -95,11 +95,9 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
 .pickable{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border-bottom:1px solid var(--line)}.pickable .item{border:0}.pickable .item:last-child{grid-column:1/-1;grid-template-columns:64px minmax(0,1fr) 44px}
 .pickable .item i{font:600 24px Barlow,system-ui,sans-serif}.pickable div{display:grid;grid-template-columns:44px 26px 44px;align-items:center}.pickable output{text-align:center;font:700 26px "Barlow Condensed","Arial Narrow",sans-serif}.pickable div button{padding:0;min-height:44px;font-size:24px}
 @media(max-width:379px){.pickable .item,.pickable .item:last-child{grid-template-columns:minmax(0,1fr) auto}.pickable .fig{display:none}}
-/* profile and Pro */
-.pro{list-style:none;margin:14px 0 0;padding:0}#llist .pro{padding:0}#llist .pro li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:12px 0;margin:0;border-top:1px solid var(--line)}.pro svg{width:28px;height:28px;padding:6px;border-radius:50%;background:var(--work);fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.pro b{display:block;font-weight:600;font-size:17px;line-height:1.3}.pro small{display:block;font-size:15px;line-height:1.4;margin-top:2px}
-#llist .price{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.price b{display:block;font-size:30px}.soon{display:inline-block;margin-left:10px;padding:5px 10px;border-radius:99px;background:var(--work);font:600 14px/1 Barlow,system-ui,sans-serif;vertical-align:middle}.top .soon{background:var(--panel)}
-#email,.inp{width:100%;min-height:52px;margin:4px 0 0;padding:0 12px;font:16px Barlow,system-ui,sans-serif;color:inherit;background:none;border:2px solid var(--ink);border-radius:12px}#lib h2:focus{outline:0}
+/* profile */
+.btn{display:grid;place-content:center;border:2px solid var(--ink);border-radius:12px;font-weight:600;text-decoration:none}
+.inp{width:100%;min-height:52px;margin:4px 0 0;padding:0 12px;font:16px Barlow,system-ui,sans-serif;color:inherit;background:none;border:2px solid var(--ink);border-radius:12px}#lib h2:focus{outline:0}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.unit{position:relative;display:block}.unit i{position:absolute;right:14px;bottom:0;line-height:52px;font-style:normal;font-weight:400}.unit .inp{padding-right:40px}.field small{display:block;font-weight:400;font-size:15px;line-height:1.35}.bad{min-height:0}
 #llist .field{margin-top:18px}#llist h2+.field{margin-top:8px}#avoid{margin-bottom:0;font-weight:400}
 .chips [aria-pressed=true],.level [aria-pressed=true]{background:var(--ink);color:var(--on)}
@@ -152,7 +150,7 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
   </div>
   <svg class="fig" id="hero" viewBox="4 74 192 54" role="img" aria-label="A stick figure holding a plank"></svg>
   <div id="moved" hidden>
-   <p><b>This app has moved to dailycalisthenics.app.</b> Take your workouts with you, install the app from there, then delete this one.</p>
+   <p><b>This app has moved to dailycalisthenics.app/app.</b> Take your workouts with you, install the app from there, then delete this one.</p>
    <button class="solid" id="movego">Move my workouts</button>
    <p id="movecode" hidden>On an iPhone, an installed app keeps its own workouts. Use <b>Copy my code</b> at the bottom of <b>More</b>, <b>Profile</b>, and <b>Add from code</b> in the same place in the new app.</p>
   </div>

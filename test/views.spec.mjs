@@ -106,20 +106,14 @@ test('the menu and what is in it fit', async ({ page, open }, info) => {
   for (const name of ['settings', 'about']) { await page.tap('#more'); await page.tap('#' + name); expect(await problems(page), name).toEqual([]); await shot(page, info, name); await page.goBack(); await expect(page.locator('#home')).toBeVisible(); }
 });
 
-test('the profile, Pro and interest list screens fit', async ({ page, open }, info) => {
+test('the profile screen fits', async ({ page, open }, info) => {
   await open();
   await page.tap('#more'); await page.tap('#profile');
   for (const units of ['metric', 'us']) { await page.tap('#me-units-' + units); expect(await problems(page), 'profile, ' + units).toEqual([]); }
   await shot(page, info, 'profile');
   await page.tap('summary'); expect(await problems(page), 'profile, with the backup section open').toEqual([]);
   await page.evaluate(() => scrollTo(0, 1e6)); await shot(page, info, 'profile, bottom');
-  await page.tap('[data-go=pro]'); expect(await problems(page), 'Pro').toEqual([]); await shot(page, info, 'Pro');
-  await page.tap('[data-go=interest]'); await page.tap('[data-pro=yes]'); await page.tap('[data-pro=join]');
-  expect(await problems(page), 'interest list').toEqual([]); await shot(page, info, 'interest list');
-  await page.evaluate(() => Interest.keep({ email: 'a.rather.long.address.for.a.small.phone@some-long-domain.example.com', key: 'a' }));
-  await page.tap('#up'); expect(await problems(page), 'on the list').toEqual([]);
-  await page.evaluate(() => scrollTo(0, 1e6)); await shot(page, info, 'on the list');
-  const last = await page.locator('[data-pro=leave]').boundingBox(), tabs = await page.locator('#tabs').boundingBox();
+  const last = await page.locator('#badd').boundingBox(), tabs = await page.locator('#tabs').boundingBox();
   expect(last.y + last.height).toBeLessThanOrEqual(tabs.y);
 });
 

@@ -1,14 +1,13 @@
 {
-  // Where the app is published: Cloudflare serves dist/ as plain files at this address and sets up its DNS and certificate.
-  "name": "daily-calisthenics",
+  // Where the app is published: Cloudflare serves it as plain files at dailycalisthenics.app/app.
+  // The rest of that address, with the landing page and Pro, is another project. To publish your own copy, change name and routes.
+  "name": "daily-calisthenics-app",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist" },
-  "routes": [{ "pattern": "dailycalisthenics.app", "custom_domain": true }],
-  // The interest list for Pro. Removing or renaming InterestList would delete everyone on it.
-  "main": "server/worker.js",
-  "durable_objects": { "bindings": [{ "name": "LIST", "class_name": "InterestList" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["InterestList"] }],
-  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1", "simple": { "limit": 10, "period": 60 } }],
+  "assets": { "directory": "./cloudflare" },
+  "routes": [
+    { "pattern": "dailycalisthenics.app/app", "zone_name": "dailycalisthenics.app" },
+    { "pattern": "dailycalisthenics.app/app/*", "zone_name": "dailycalisthenics.app" }
+  ],
   // One address only: saved workouts belong to the address they were made at.
   "workers_dev": false,
   "preview_urls": false
