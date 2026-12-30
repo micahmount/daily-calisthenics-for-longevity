@@ -87,7 +87,10 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
 .part{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.part .fig{height:38px}.part b{font-weight:600;line-height:1.2}
 .part div{display:flex;gap:4px}.part button{width:44px;min-height:44px;padding:0;border-width:1px;display:grid;place-items:center}.part button svg{width:18px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:379px){.part{grid-template-columns:minmax(0,1fr) auto}.part .fig{display:none}}
-#llist .add{width:100%;margin-top:12px}.tally{font:700 26px "Barlow Condensed","Arial Narrow",sans-serif;text-align:center}.pickable{grid-template-columns:64px minmax(0,1fr) 40px}
+#llist .add{width:100%;margin-top:12px}
+.pickable{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border-bottom:1px solid var(--line)}.pickable .item{border:0}.pickable .item:last-child{grid-column:1/-1;grid-template-columns:64px minmax(0,1fr) 44px}
+.pickable .item i{font:600 24px Barlow,system-ui,sans-serif}.pickable div{display:grid;grid-template-columns:44px 26px 44px;align-items:center}.pickable output{text-align:center;font:700 26px "Barlow Condensed","Arial Narrow",sans-serif}.pickable div button{padding:0;min-height:44px;font-size:24px}
+@media(max-width:379px){.pickable .item,.pickable .item:last-child{grid-template-columns:minmax(0,1fr) auto}.pickable .fig{display:none}}
 .chips [aria-pressed=true],.level [aria-pressed=true]{background:var(--ink);color:var(--on)}
 /* run */
 #run{position:relative;height:100%;min-height:440px;overflow:hidden;background:var(--b2);display:grid;grid-template-rows:auto auto minmax(70px,1fr) auto auto auto;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,4vw,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)) max(14px,var(--edge));isolation:isolate}

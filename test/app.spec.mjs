@@ -27,6 +27,7 @@ test('the install details point to files that exist', () => {
   const m = JSON.parse(readFileSync(dist + 'manifest.webmanifest', 'utf8'));
   expect(m.id).toBe('./');                           // changing it makes phones treat this as a different app
   expect(m.short_name).toBe('Workout');
+  expect(m).not.toHaveProperty('theme_color');       // Chrome on Android paints the strip under the app with it, also in dark mode
   for (const { src } of [...m.icons, ...m.screenshots]) expect(existsSync(dist + src), src).toBe(true);
 });
 
@@ -82,8 +83,8 @@ test('people can build, run, change and delete their own workout', async ({ page
   await expect(page.locator('#save')).toBeDisabled();
   await page.fill('#wname', name);
   await page.tap('#add-work');
-  await page.tap('[data-n=squat]'); await page.tap('[data-n=plank]'); await page.tap('[data-n=plank]');
-  await expect(page.locator('[data-n=plank] .tally')).toHaveText('×2');
+  await page.tap('#b-put-work-squat'); await page.tap('#b-put-work-plank'); await page.tap('#b-put-work-plank');
+  await expect(page.locator('.pickable output')).toHaveText(['2', '1']);   // core comes before legs
   await page.tap('#up');
   await page.tap('#b-out-work-2');
   await page.tap('#b-down-work-0');                  // plank, squat
@@ -115,6 +116,24 @@ test('people can build, run, change and delete their own workout', async ({ page
   await expect(page.locator('#llist')).not.toContainText('Second try');
   await page.reload();
   await expect(page.locator('#week')).toContainText('1 day streak');
+});
+
+test('an exercise picked by mistake can be taken out again on the same screen', async ({ page, open }) => {
+  await open();
+  await page.tap('[data-t=workouts]'); await page.tap('[data-act=new]'); await page.tap('#add-work');
+  const picked = () => page.evaluate(() => JSON.parse(localStorage.getItem('workout-timer')).draft.blocks.find(b => b.kind === 'work').exercises);
+  await page.tap('#b-put-work-plank'); await page.tap('#b-put-work-squat'); await page.tap('#b-again-work-plank');
+  expect(await picked()).toEqual(['plank', 'squat', 'plank']);
+  await page.tap('#b-drop-work-plank');              // the last one added goes first
+  expect(await picked()).toEqual(['plank', 'squat']);
+  await page.tap('#b-drop-work-plank');
+  expect(await picked()).toEqual(['squat']);
+  await expect(page.locator('#b-drop-work-plank')).toHaveCount(0);
+  await expect(page.locator('#b-put-work-plank')).toBeFocused();
+  for (let n = 1; n < 20; n++) await page.tap('#b-again-work-squat');
+  await expect(page.locator('#b-again-work-squat')).toBeDisabled();
+  await page.tap('#b-drop-work-squat');
+  await expect(page.locator('#b-again-work-squat')).toBeEnabled();
 });
 
 test('copying a daily workout keeps its exercises and times', async ({ page, open }) => {
