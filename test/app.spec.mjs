@@ -279,6 +279,20 @@ test('a profile is saved on the phone, moves over in the backup code, and can be
   expect(sent).toEqual([]);
 });
 
+test('no equipment is a choice of its own', async ({ page, open }) => {
+  await open();
+  const gear = () => page.evaluate(() => JSON.parse(localStorage.getItem('workout-profile')).gear);
+  await page.tap('#profile'); await page.tap('#me-gear-bar'); await page.tap('#me-gear-bands');
+  await page.tap('#me-gear-none');                   // takes the others off
+  expect(await gear()).toEqual(['none']);
+  await expect(page.locator('#me-gear-none')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#me-gear-bar')).toHaveAttribute('aria-pressed', 'false');
+  await page.tap('#me-gear-weights');                // and the other way around
+  expect(await gear()).toEqual(['weights']);
+  await page.tap('#me-gear-none'); await page.tap('#me-gear-none');
+  expect(await gear()).toBeUndefined();
+});
+
 test('a damaged profile keeps only what makes sense', async ({ page, open }) => {
   await open();
   const clean = x => page.evaluate(x => Profile.clean(x), x);

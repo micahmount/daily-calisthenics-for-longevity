@@ -382,7 +382,7 @@ Object.assign(screens, {
       <h2>Height and weight</h2><div class="two level" role="group" aria-label="Units">${unit('us', 'Feet, pounds')}${unit('metric', 'Metric')}</div>
       ${m ? field('cm', 'Height', me.cm && Math.round(me.cm), digits, 'cm') : `<div class="pair">${field('ft', 'Height', ft, 'inputmode="numeric" maxlength="1" aria-label="Height, feet"', 'ft')}${field('inch', '&nbsp;', inch, 'inputmode="numeric" maxlength="2" aria-label="Height, inches"', 'in')}</div>`}${wrong('cm')}
       ${field('kg', 'Weight', me.kg && (m ? me.kg : Math.round(me.kg / .45359237)), digits, m ? 'kg' : 'lb')}${wrong('kg')}` +
-      options('goal', 'Main goal', Profile.GOALS) + says(Fit.GOAL[me.goal]) + options('level', 'Where you are now', Profile.LEVELS) + says(Fit.LEVEL[me.level]) + options('gear', 'Equipment you have', Profile.GEAR) + says(me.gear && 'No moves use equipment yet, so this changes nothing for now.') +
+      options('goal', 'Main goal', Profile.GOALS) + says(Fit.GOAL[me.goal]) + options('level', 'Where you are now', Profile.LEVELS) + says(Fit.LEVEL[me.level]) + options('gear', 'Equipment you have', Profile.GEAR) + says(me.gear && (me.gear.includes('none') ? 'Every move works without equipment.' : 'No moves use equipment yet, so this changes nothing for now.')) +
       `<h2 id="l-avoid">Injuries or moves to avoid</h2><textarea id="avoid" aria-labelledby="l-avoid" maxlength="300">${esc(me.avoid || '')}</textarea><p id="outs" role="status">${esc(outs())}</p>
       <p class="note">Changes save as you type. To take everything to another phone, use the backup below.</p>
       <div class="acts"><button data-me="clear">Clear my profile</button></div><div id="here"></div>`];
@@ -434,7 +434,7 @@ $('lib').addEventListener('change', e => {
 function choose(b) {                                 // a tap on one of the profile's buttons
   const { me: k, v } = b.dataset, now = Profile.me[k];
   if (k === 'clear') { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to clear it'; return; } Profile.clear(); renderLib(); scrollTo(0, 0); return $('ltop').querySelector('h1').focus({ preventScroll: true }); }
-  if (k === 'gear') Profile.save({ gear: now?.includes(v) ? now.filter(x => x !== v) : [...now || [], v] });
+  if (k === 'gear') Profile.save({ gear: now?.includes(v) ? now.filter(x => x !== v) : v === 'none' ? [v] : [...now || [], v] });
   else Profile.save({ [k]: k !== 'units' && now === v ? undefined : v });
   // Someone who says they are active means every move, also the ones once switched back to easier.
   if (k === 'level' && Profile.me.level === 'active') { for (const id in S.std) if (!S.std[id]) delete S.std[id]; store.set(); }
