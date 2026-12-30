@@ -1,5 +1,5 @@
 // Builds the published app: copies app/ to dist/ and fills in the version and the list of files to keep offline.
-// Run: npm run build. BUILD is the version number people see; the publishing workflow sets it.
+// Run: npm run build. The version people see comes from package.json.
 import { createHash } from 'node:crypto';
 import { cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,7 @@ const fill = (file, values) => {
 };
 rmSync(dist, { recursive: true, force: true });
 cpSync(app, dist, { recursive: true });
-fill('index.html', { __BUILD__: process.env.BUILD || 'dev' });
+fill('index.html', { __APP_VERSION__: JSON.parse(readFileSync(root + 'package.json', 'utf8')).version });
 
 // The page itself is './'. Install screenshots and the font license are published but not kept offline.
 const files = readdirSync(dist).filter(f => !/^(index\.html|sw\.js|shot-.*|.*\.txt)$/.test(f)).sort();

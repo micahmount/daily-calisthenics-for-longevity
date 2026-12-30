@@ -201,11 +201,11 @@ test('the app opens offline, and a new version arrives by the second opening', a
 
   const { edits } = server;
   try {
-    edits['index.html'] = readFileSync(dist + 'index.html', 'utf8').replace(/Version [^<]*/, 'Version next');
+    edits['index.html'] = readFileSync(dist + 'index.html', 'utf8').replace(/(id="version">)[^<]*/, '$1v next');
     edits['sw.js'] = readFileSync(dist + 'sw.js', 'utf8').replace(/workout-[0-9a-f]{10}/, 'workout-next');
     await page.reload();                             // first opening fetches it in the background
     await expect.poll(() => page.evaluate(async () => (await caches.keys()).join())).toBe('workout-next');
     await page.reload();
-    await expect(page.locator('#version')).toHaveText('Version next');
+    await expect(page.locator('#version')).toHaveText('v next');
   } finally { for (const f in edits) delete edits[f]; }
 });

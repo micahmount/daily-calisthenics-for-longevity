@@ -102,3 +102,18 @@ test('the workout builder fits', async ({ page, open }, info) => {
   expect(await problems(page), 'the list with an unsaved workout').toEqual([]);
   await shot(page, info, 'own workouts');
 });
+
+test('the navigation keeps clear of the strip where phones are swiped', async ({ page, open }, info) => {
+  await open();
+  await page.evaluate(() => document.documentElement.style.setProperty('--edge', '34px'));
+  const bar = await page.locator('#tabs').boundingBox(), height = page.viewportSize().height;
+  for (const b of await page.locator('#tabs button').all()) {
+    const r = await b.boundingBox();
+    expect(r.y + r.height).toBeLessThanOrEqual(height - 34);
+  }
+  expect(bar.y + bar.height).toBeCloseTo(height, 0);
+  await shot(page, info, 'navigation');
+  await page.tap('#go');
+  const ctl = await page.locator('.ctl').boundingBox();
+  expect(ctl.y + ctl.height).toBeLessThanOrEqual(height - 34);
+});
