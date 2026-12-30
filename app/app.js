@@ -234,7 +234,6 @@ function renderHome() {
   $('all').textContent = allStd() ? 'Make every move easier' : 'Make every move standard';
   $('pick').innerHTML = daily.map(w => `<button id="pick-${w.id}" data-w="${w.id}" aria-pressed="${w === W}"><span class="num">${minutesOf(plan(w))}</span>${w === next && past.length ? 'up next' : 'minutes'}</button>`).join('');
   $('go').textContent = `Start ${len} minutes`;
-  $('snd').checked = S.sound; $('voice').checked = S.voice; $('voice').disabled = !S.sound;
   $('ltitle').textContent = W.name;
   renderFit(now);
   const groups = [];
@@ -255,12 +254,11 @@ const swapped = r => r.was ? `<button class="swap" data-keep="${r.was.id}">In pl
 function renderFit(now) {
   const { level, goal, avoid } = Profile.me, on = !S.nofit, n = new Set(stepsOf(now).filter(s => s.was).map(s => s.was.id)).size, gone = on ? new Set(W.blocks.flatMap(b => b.exercises)).size - new Set(now.blocks.flatMap(b => b.exercises.map((e, k) => b.was?.[k]?.id || e))).size : 0;
   const some = WORKOUTS.includes(W) && (level || Fit.SWAPS[goal] || Object.keys(Fit.out(avoid)).length);
-  $('fitbox').hidden = $('fit').hidden = !some; $('fitted').checked = on;
+  $('fitbox').hidden = !some;
   $('fit').innerHTML = !some ? '' : !on ? 'Your profile is not used in this workout.' : now.stuck ? '<b>Every main move here uses something you want to avoid, so none were swapped for that.</b> Skip what you need to, or build your own workout.'
     : [n && `${n} ${n > 1 ? 'moves' : 'move'} swapped`, gone && `${gone} left out`, level === 'fresh' && 'a little more rest', level === 'active' ? 'moves start on standard' : level && 'moves start on easier'].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase()) + '.' + (n || gone ? ' See the list below.' : '');
   $('start').textContent = on && level === 'active' ? 'You need no equipment. You said you are already active, so moves start on the standard version. Make any of them easier whenever you like.' : 'You need no equipment. Moves start on the easier version, which suits your first two weeks. After that, switch one or two at a time to standard.';
 }
-$('fitted').onchange = e => { if (e.target.checked) { delete S.nofit; delete S.kept; } else S.nofit = true; store.set(); renderHome(); };
 const flip = id => { S.std[id] = isEasy(id); store.set(); };
 $('all').onclick = () => { const on = !allStd(); for (const s of stepsOf(plan(W))) if (s.move) S.std[s.move] = on; store.set(); renderHome(); };
 
@@ -269,8 +267,6 @@ $('moves').onclick = e => {
   const k = e.target.closest('[data-keep]')?.dataset.keep;
   if (k) { S.kept = { reason: reason(), ids: kept().includes(k) ? kept().filter(x => x !== k) : [...kept(), k] }; store.set(); renderHome(); return $('moves').querySelector(`[data-keep="${k}"]`)?.focus(); }
   const b = e.target.closest('[data-e]'); if (b) { const id = b.dataset.e; flip(id); renderHome(); $('moves').querySelector(`[data-e="${id}"]`).focus(); } };
-$('snd').onchange = e => { S.sound = e.target.checked; store.set(); renderHome(); };
-$('voice').onchange = e => { S.voice = e.target.checked; store.set(); };
 $('go').onclick = start;
 $('pause').onclick = () => pause(state === 'run');
 $('skip').onclick = () => jump(1);
@@ -366,8 +362,10 @@ const feet = () => { const n = Math.round(Profile.me.cm / 2.54); return Profile.
 const field = (id, label, value, more = '', unit = '') => `<label class="field">${label}<span class="unit"><input class="inp" id="${id}" value="${esc(String(value ?? ''))}" autocomplete="off" ${more}>${unit && `<i>${unit}</i>`}</span></label>`;
 const digits = 'inputmode="decimal" maxlength="6"', wrong = id => `<p class="bad" id="bad-${id}" role="status"></p>`;
 const options = (k, label, from) => `<h2 id="l-${k}">${label}</h2><div class="chips" role="group" aria-labelledby="l-${k}">${Object.entries(from).map(([v, t]) => `<button id="me-${k}-${v}" data-me="${k}" data-v="${v}" aria-pressed="${[Profile.me[k]].flat().includes(v)}">${t}</button>`).join('')}</div>`;
-const says = t => t ? `<p>${t}</p>` : '';
+const setting = (id, label, on, off) => `<label><input type="checkbox" id="${id}"${on ? ' checked' : ''}${off ? ' disabled' : ''}>${label}</label>`;
+const says = t => t ? `<p>${t}</p>` : '', effect = t => says(t && (S.nofit ? 'Changes nothing while fitting is off in Settings above.' : t));
 const outs = () => {                                 // what was understood from the text about injuries
+  if (S.nofit) return 'Changes nothing while fitting is off in Settings above.';
   if (!Profile.me.avoid) return 'Name a move or a body part, such as push-ups or left knee.';
   const names = Object.keys(Fit.out(Profile.me.avoid)).filter(id => !kept().includes(id)).map(id => EXERCISES[id].name.toLowerCase());
   return names.length || kept().length ? `Kept out of the daily workouts: ${names.join(', ') || 'none, because you put them back'}. This is a best guess from your words, not medical advice, so check what is left.` : 'No move or body part recognized, so this changes nothing. Try words such as push-ups or knee.';
@@ -377,12 +375,13 @@ const joined = () => `<h2 tabindex="-1">You are on the list</h2><p>We will write
 Object.assign(screens, {
   profile() {
     const me = Profile.me, m = Profile.metric, [ft, inch] = feet(), unit = (v, t) => `<button id="me-units-${v}" data-me="units" data-v="${v}" aria-pressed="${m === (v === 'metric')}">${t}</button>`;
-    return ['<h1>Profile</h1><p>Fill in what you like. Your level, goal and injuries shape the daily workouts. It all stays on this phone.</p>' + (S.nofit ? '<p><b>Fit to my profile</b> is switched off on the Today screen, so nothing changes for now.</p>' : '') + (PRO.offered ? '<div class="acts"><button class="solid" data-go="pro">Upgrade to Pro</button></div>' : ''),
-      `<h2>About you</h2>${field('who', 'Name', me.name, 'maxlength="40"')}${field('born', 'Birth year', me.born, 'inputmode="numeric" maxlength="4"')}${wrong('born')}
+    return ['<h1>Profile</h1><p>Fill in what you like. It all stays on this phone.</p>' + (PRO.offered ? '<div class="acts"><button class="solid" data-go="pro">Upgrade to Pro</button></div>' : ''),
+      `<h2>Settings</h2><div class="opts">${setting('fitted', 'Fit workouts to my profile', !S.nofit)}${setting('snd', 'Sound', S.sound)}${setting('voice', 'Say the exercise names', S.voice, !S.sound)}</div>
+      <h2>About you</h2>${field('who', 'Name', me.name, 'maxlength="40"')}${field('born', 'Birth year', me.born, 'inputmode="numeric" maxlength="4"')}${wrong('born')}
       <h2>Height and weight</h2><div class="two level" role="group" aria-label="Units">${unit('us', 'Feet, pounds')}${unit('metric', 'Metric')}</div>
       ${m ? field('cm', 'Height', me.cm && Math.round(me.cm), digits, 'cm') : `<div class="pair">${field('ft', 'Height', ft, 'inputmode="numeric" maxlength="1" aria-label="Height, feet"', 'ft')}${field('inch', '&nbsp;', inch, 'inputmode="numeric" maxlength="2" aria-label="Height, inches"', 'in')}</div>`}${wrong('cm')}
       ${field('kg', 'Weight', me.kg && (m ? me.kg : Math.round(me.kg / .45359237)), digits, m ? 'kg' : 'lb')}${wrong('kg')}` +
-      options('goal', 'Main goal', Profile.GOALS) + says(Fit.GOAL[me.goal]) + options('level', 'Where you are now', Profile.LEVELS) + says(Fit.LEVEL[me.level]) + options('gear', 'Equipment you have', Profile.GEAR) + says(me.gear && (me.gear.includes('none') ? 'Every move works without equipment.' : 'No moves use equipment yet, so this changes nothing for now.')) +
+      options('goal', 'Main goal', Profile.GOALS) + effect(Fit.GOAL[me.goal]) + options('level', 'Where you are now', Profile.LEVELS) + effect(Fit.LEVEL[me.level]) + options('gear', 'Equipment you have', Profile.GEAR) + says(me.gear && (me.gear.includes('none') ? 'Every move works without equipment.' : 'No moves use equipment yet, so this changes nothing for now.')) +
       `<h2 id="l-avoid">Injuries or moves to avoid</h2><textarea id="avoid" aria-labelledby="l-avoid" maxlength="300">${esc(me.avoid || '')}</textarea><p id="outs" role="status">${esc(outs())}</p>
       <p class="note">Changes save as you type. To take everything to another phone, use the backup below.</p>
       <div class="acts"><button data-me="clear">Clear my profile</button></div><div id="here"></div>`];
@@ -410,7 +409,7 @@ async function pro(b) {
   b.disabled = false; if (error) return say(error);
   renderLib(); $('llist').querySelector('h2').focus(a === 'join' ? {} : { preventScroll: true });
 }
-$('profile').onclick = () => { trail = [{ go: 'home' }]; openLib('profile'); };
+$('profile').onclick = $('fitset').onclick = () => { trail = [{ go: 'home' }]; openLib('profile'); };
 // Turns what is in a box into what is saved. Undefined clears it.
 const typed = id => {
   const v = $(id).value.trim().replace(',', '.'), n = v === '' ? undefined : /^\d+(\.\d+)?$/.test(v) ? +v : NaN;
@@ -427,7 +426,12 @@ $('lib').addEventListener('input', e => {
   else if (['born', 'cm', 'kg', 'ft', 'inch'].includes(id)) { Profile.save(typed(id)); $(`bad-${id === 'ft' || id === 'inch' ? 'cm' : id}`).textContent = ''; }
 });
 $('lib').addEventListener('change', e => {
-  const { id } = e.target; if (!['born', 'cm', 'kg', 'ft', 'inch'].includes(id)) return;
+  const { id, checked } = e.target;
+  if (id === 'fitted') { if (checked) { delete S.nofit; delete S.kept; } else S.nofit = true; }
+  if (id === 'snd') S.sound = checked;
+  if (id === 'voice') S.voice = checked;
+  if (['fitted', 'snd', 'voice'].includes(id)) { store.set(); renderLib(); return $(id).focus({ preventScroll: true }); }
+  if (!['born', 'cm', 'kg', 'ft', 'inch'].includes(id)) return;
   const [[k, v]] = Object.entries(typed(id)), half = id === 'ft' || id === 'inch' && e.relatedTarget?.id === 'ft';
   if (v !== undefined && !(k in Profile.me) && !(half && $('inch').value === '')) $(`bad-${k}`).textContent = { born: 'Enter a year, such as 1985.', cm: 'Check your height.', kg: 'Check your weight.' }[k];
 });

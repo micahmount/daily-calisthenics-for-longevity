@@ -279,6 +279,19 @@ test('a profile is saved on the phone, moves over in the backup code, and can be
   expect(sent).toEqual([]);
 });
 
+test('the settings in Profile are saved, and names are only spoken with the sound on', async ({ page, open }) => {
+  await open();
+  await page.tap('#profile');
+  await page.locator('#voice').uncheck(); await page.locator('#snd').uncheck();
+  await expect(page.locator('#voice')).toBeDisabled();
+  await page.reload(); await page.tap('#profile');
+  await expect(page.locator('#snd')).not.toBeChecked(); await expect(page.locator('#voice')).not.toBeChecked(); await expect(page.locator('#fitted')).toBeChecked();
+  await page.tap('#up'); await page.tap('#go');
+  await expect(page.locator('#mute')).toHaveText('Unmute');
+  await page.tap('#mute'); await page.tap('#end'); await page.tap('#profile');
+  await expect(page.locator('#snd')).toBeChecked(); await expect(page.locator('#voice')).toBeEnabled();
+});
+
 test('no equipment is a choice of its own', async ({ page, open }) => {
   await open();
   const gear = () => page.evaluate(() => JSON.parse(localStorage.getItem('workout-profile')).gear);
@@ -360,11 +373,12 @@ test('the profile changes the daily workouts, and each change can be undone', as
   await page.tap('#profile'); await page.fill('#avoid', 'Both knees'); await page.tap('#up');
   expect(await names(), 'a new injury is not ignored').not.toContain('Squat');
 
-  await page.locator('#fitted').uncheck();
-  await page.tap('#profile'); await expect(page.locator('#ltop')).toContainText('switched off'); await page.tap('#up'); await page.tap('#pick-legs-10');
+  await page.tap('#fitset'); await page.locator('#fitted').uncheck();
+  await expect(page.locator('#outs')).toContainText('fitting is off'); await page.tap('#up');
+  await expect(page.locator('#fit')).toContainText('not used');
   expect(await names()).toEqual(expect.arrayContaining(['Half squat', 'Short reverse lunge']));
   await expect(page.locator('.swap')).toHaveCount(0);
-  await page.locator('#fitted').check();
+  await page.tap('#fitset'); await page.locator('#fitted').check(); await page.tap('#up');
   expect(await names()).not.toContain('Half squat');
 
   const plan = await page.evaluate(() => stepsOf(Fit.workout(workoutById('legs-10'))).filter(s => s.move).map(s => s.move));

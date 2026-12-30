@@ -43,8 +43,7 @@ h1{font-size:clamp(34px,8vw,48px)}
 .pick .num{font-size:60px;line-height:.9}
 .pick [aria-pressed=true]{background:var(--ink);color:var(--on)}
 #go{width:100%;min-height:64px;font-size:22px}
-.opts{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:10px}
-.opts label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.opts label{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer;border-bottom:1px solid var(--line)}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);margin:0}
 .list{background:var(--panel);padding-block:24px 48px}
 h2{font-size:30px}
@@ -55,7 +54,7 @@ h2{font-size:30px}
 .row b{display:block;font-weight:600;font-size:17px;line-height:1.25}
 .row small{font-size:14px;line-height:1.35;display:block}
 .row button{font-size:14px;min-height:44px;padding:0 12px;border-width:1px}
-.row .swap{display:block;width:100%;min-height:44px;margin-top:4px;padding:4px 0;border:0;text-align:left;font-weight:400;line-height:1.35}#fit{margin:4px 0 0}
+.row .swap{display:block;width:100%;min-height:44px;margin-top:4px;padding:4px 0;border:0;text-align:left;font-weight:400;line-height:1.35}#fitbox{display:flex;align-items:center;gap:12px;margin-top:12px}#fit{margin:0;flex:1;line-height:1.35}#fitset{min-height:44px;font-size:15px}
 .row [aria-pressed=true]{background:var(--ink);color:var(--on)}
 a{color:inherit}.note{margin:20px 0 0;max-width:65ch}
 .week{margin-top:10px;text-align:left}
@@ -155,12 +154,7 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
   <button class="solid" id="go">Start</button>
   <button id="install" hidden>Install on this phone</button>
   <p id="hello" role="status" hidden></p>
-  <div class="opts">
-   <label><input type="checkbox" id="snd" checked>Sound</label>
-   <label><input type="checkbox" id="voice" checked>Say the exercise names</label>
-   <label id="fitbox" hidden><input type="checkbox" id="fitted" checked>Fit to my profile</label>
-  </div>
-  <p id="fit" role="status" hidden></p>
+  <div id="fitbox" hidden><p id="fit"></p><button id="fitset">Change</button></div>
  </div>
  <div class="list"><div>
   <h2 id="ltitle"></h2>
