@@ -29,9 +29,8 @@ test('the start screen fits', async ({ page, open }, info) => {
   await open({ saved: { all: { w1799900000000: entry('2027-01-11'), w1799990000000: entry('2027-01-12', 10) } } });
   await shot(page, info, 'start');
   for (const w of library.WORKOUTS.filter(w => w.daily)) { await page.tap('#pick-' + w.id); expect(await problems(page), w.name).toEqual([]); }
-  await page.tap('summary');
   await page.locator('#version').scrollIntoViewIfNeeded();
-  expect(await problems(page), 'with the backup section open').toEqual([]);
+  expect(await problems(page), 'at the bottom').toEqual([]);
   await shot(page, info, 'start, bottom');
 });
 
@@ -89,6 +88,7 @@ test('the profile, Pro and interest list screens fit', async ({ page, open }, in
   await page.tap('#profile');
   for (const units of ['metric', 'us']) { await page.tap('#me-units-' + units); expect(await problems(page), 'profile, ' + units).toEqual([]); }
   await shot(page, info, 'profile');
+  await page.tap('summary'); expect(await problems(page), 'profile, with the backup section open').toEqual([]);
   await page.evaluate(() => scrollTo(0, 1e6)); await shot(page, info, 'profile, bottom');
   await page.tap('[data-go=pro]'); expect(await problems(page), 'Pro').toEqual([]); await shot(page, info, 'Pro');
   await page.tap('[data-go=interest]'); await page.tap('[data-pro=yes]'); await page.tap('[data-pro=join]');

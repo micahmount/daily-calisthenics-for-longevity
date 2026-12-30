@@ -65,7 +65,7 @@ a{color:inherit}.note{margin:20px 0 0;max-width:65ch}
 #moved{margin:10px 0 16px;padding:14px;background:var(--panel);border-radius:12px}#moved p{margin:0}#movego{width:100%;margin-top:12px}#moved #movecode{margin-top:12px}
 #tagline{margin:6px 0 0;font-weight:600;font-size:18px;line-height:1.2}.title{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}#profile{flex:none;display:grid;justify-items:center;gap:3px;border:0;padding:0 4px;font-size:13px;margin:-4px -4px 0 0}#profile svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #install{width:100%;margin-top:10px}#hello{margin:10px 0 0;font-weight:600}
-details{margin-top:20px;border-top:1px solid var(--line)}summary{font-weight:600;min-height:48px;display:flex;align-items:center;cursor:pointer}
+details{margin-top:20px;border-top:1px solid var(--line)}summary{font-weight:600;min-height:48px;display:flex;align-items:center;justify-content:space-between;cursor:pointer}summary::-webkit-details-marker{display:none}summary::after{content:"+";font-size:26px;padding:0 8px}[open]>summary::after{content:"−"}
 textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:inherit;background:none;border:2px solid var(--ink);border-radius:12px;padding:10px;margin:4px 0 10px}
 .two{display:flex;flex-wrap:wrap;gap:10px}
 /* libraries */
@@ -147,7 +147,7 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
   <div id="moved" hidden>
    <p><b>This app has moved to dailycalisthenics.app.</b> Take your workouts with you, install the app from there, then delete this one.</p>
    <button class="solid" id="movego">Move my workouts</button>
-   <p id="movecode" hidden>On an iPhone, an installed app keeps its own workouts. Use <b>Copy my code</b> at the bottom of this screen, and <b>Add from code</b> in the new app.</p>
+   <p id="movecode" hidden>On an iPhone, an installed app keeps its own workouts. Use <b>Copy my code</b> at the bottom of <b>Profile</b>, and <b>Add from code</b> in the same place in the new app.</p>
   </div>
   <div class="week" id="week"></div>
   <div class="pick" id="pick" role="group" aria-label="Workout length"></div>
@@ -165,14 +165,17 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
   <div id="moves"></div>
   <p class="note">You need no equipment. Moves start on the easier version, which suits your first two weeks. After that, switch one or two at a time to standard.</p>
   <p class="note">Stop if something hurts or you feel dizzy. If you hear nothing, turn up your phone's media volume.</p>
-  <details><summary>Back up or move your workouts</summary>
+  <p class="note">Free and open source. <a href="https://github.com/micahmount/daily-calisthenics-for-longevity">See the code</a>. <span id="version">v__APP_VERSION__</span></p>
+ </div></div>
+</main>
+<!-- app.js puts this on the Profile screen -->
+<div hidden>
+  <details id="backup"><summary>Back up or move your workouts</summary>
    <p>Your workouts and profile are saved on this phone only. Copy the code to keep a backup, or paste one here to bring them in. The code includes your profile, so keep it private.</p>
    <textarea id="bcode" aria-label="Backup code" autocomplete="off" spellcheck="false"></textarea>
    <div class="two"><button id="bcopy">Copy my code</button><button id="badd">Add from code</button></div>
    <p id="bmsg" role="status"></p></details>
-  <p class="note">Free and open source. <a href="https://github.com/micahmount/daily-calisthenics-for-longevity">See the code</a>. <span id="version">v__APP_VERSION__</span></p>
- </div></div>
-</main>
+</div>
 <main id="lib" hidden><div class="top" id="ltop"></div><div class="list"><div id="llist"></div></div></main>
 <nav id="tabs" aria-label="Main">
  <button data-t="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M8 3v4M16 3v4M8.5 13.5l2.5 2.5 4.5-5"/></svg>Today</button>

@@ -1,6 +1,7 @@
 // What the Pro screen says about the paid Pro version, and the interest list people can join until Pro exists.
 // To change the features or the price, edit PRO. The screens follow. The price is saved with each answer.
 const PRO = {
+  offered: location.hostname !== 'micahmount.github.io',   // GitHub Pages is not for selling, and has no interest list
   about: 'A training plan that adapts to you, every week.',
   year: '$29.99 a year', month: '$4.99 a month',
   features: [

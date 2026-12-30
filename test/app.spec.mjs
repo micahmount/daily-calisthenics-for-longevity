@@ -167,16 +167,16 @@ test('an unsaved workout is never lost without a second tap', async ({ page, ope
 test('own workouts move over in the backup code, and damaged ones are left out', async ({ page, open }) => {
   await open();
   await page.evaluate(() => { Mine.save({ id: 'my-1', name: 'Séance 💪', blocks: [{ kind: 'work', rounds: 2, work: 40, rest: 0, exercises: ['squat'] }] }); });
-  await page.tap('summary'); await page.tap('#bcopy');
+  await page.tap('#profile'); await page.tap('summary'); await page.tap('#bcopy');
   await expect(page.locator('#bcode')).not.toHaveValue('');
   const code = await page.inputValue('#bcode');
   await page.evaluate(() => localStorage.clear()); await page.reload();
-  await page.tap('summary'); await page.fill('#bcode', code); await page.tap('#badd');
+  await page.tap('#profile'); await page.tap('summary'); await page.fill('#bcode', code); await page.tap('#badd');
   await expect(page.locator('#bmsg')).toHaveText('Added 1 you built.');
   await page.reload();
   expect(await page.evaluate(() => Mine.all.map(w => w.name))).toEqual(['Séance 💪']);
   const bad = { mine: [null, { id: 'my-2' }, { id: 'core-5', name: 'x', blocks: [{ kind: 'work', exercises: ['squat'] }] }, { id: 'my-3', blocks: [{ kind: 'work', work: 1e9, exercises: ['constructor', 'plank'] }] }] };
-  await page.tap('summary'); await page.fill('#bcode', Buffer.from(JSON.stringify(bad)).toString('base64')); await page.tap('#badd');
+  await page.tap('#profile'); await page.tap('summary'); await page.fill('#bcode', Buffer.from(JSON.stringify(bad)).toString('base64')); await page.tap('#badd');
   await expect(page.locator('#bmsg')).toHaveText('Added 1 you built.');
   expect(await page.evaluate(() => Mine.all.at(-1))).toEqual({ id: 'my-3', name: 'My workout', blocks: [{ kind: 'work', rounds: 1, work: 180, rest: 0, exercises: ['plank'] }] });
 });
@@ -205,7 +205,7 @@ test('a streak moves over with a code or a link, and bad codes are refused', asy
   await open({ path: '#streak=' + encodeURIComponent(code) });
   await expect(page.locator('#week')).toContainText('1 day streak');
   expect(page.url()).not.toContain('streak=');
-  await page.tap('summary');
+  await page.tap('#profile'); await page.tap('summary');
   await page.fill('#bcode', code); await page.tap('#badd');
   await expect(page.locator('#bmsg')).toContainText('already here');
   const custom = Buffer.from(JSON.stringify({ w1799800000000: { ...entry('2027-01-10', 22), workout: 'my-own' } })).toString('base64');
@@ -221,7 +221,10 @@ test('the old address hands saved workouts to the new one, and only the old one 
   await page.goto(OLD);
   await page.evaluate(e => { Log.save('w1799990000000', e); Mine.save({ id: 'my-1', name: 'Séance 💪', blocks: [{ kind: 'work', rounds: 1, work: 40, rest: 0, exercises: ['squat'] }] }); }, entry('2027-01-12'));
   await expect(page.locator('#moved')).toBeVisible();
-  await expect(page.locator('#profile')).toBeHidden();     // nothing about Pro on GitHub Pages
+  await page.tap('#profile');
+  await expect(page.locator('#backup')).toBeVisible();       // people with an iPhone need the code
+  await expect(page.locator('[data-go=pro]')).toHaveCount(0);   // nothing about Pro on GitHub Pages
+  await page.tap('#up');
   await info.attach('old address', { body: await page.screenshot(), contentType: 'image/png' });
   const [next] = await Promise.all([context.waitForEvent('page'), page.tap('#movego')]);
   await expect(next.locator('#hello')).toHaveText('Added 1 workout to your streak and 1 you built.');
@@ -255,18 +258,19 @@ test('a profile is saved on the phone, moves over in the backup code, and can be
   await page.fill('#born', '1985');
   await expect(page.locator('#bad-born')).toBeEmpty();
 
-  await page.tap('#up'); await page.tap('summary'); await page.tap('#bcopy');
+  await page.tap('summary'); await page.tap('#bcopy');
   await expect(page.locator('#bcode')).not.toHaveValue('');
   const code = await page.inputValue('#bcode');
   await page.evaluate(() => localStorage.clear()); await page.reload();
-  await page.tap('#profile'); await page.fill('#who', 'Already here'); await page.tap('#up');
+  await page.tap('#profile'); await page.fill('#who', 'Already here');
   await page.tap('summary'); await page.fill('#bcode', code); await page.tap('#badd');
   await expect(page.locator('#bmsg')).toHaveText('Added your profile.');
+  await expect(page.locator('#born')).toHaveValue('1985');   // the screen shows it right away
   expect(await saved()).toMatchObject({ name: 'Already here', born: 1985, gear: ['bar'], avoid: 'Left knee' });
   await page.tap('#badd');
   await expect(page.locator('#bmsg')).toContainText('already here');
 
-  await page.tap('#profile'); await page.tap('[data-me=clear]');
+  await page.tap('[data-me=clear]');
   expect(await saved()).not.toBeNull();
   await page.tap('[data-me=clear]');
   expect(await saved()).toBeNull();
