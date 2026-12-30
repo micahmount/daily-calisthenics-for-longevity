@@ -1,6 +1,8 @@
 // Draws the icons and the install screenshots into app/. Run: npm run images
 // When the icon's look changes, also change its file names here, in index.html and in the manifest, or Chrome won't notice.
-// Even then, Chrome on Android can keep the old icon until the app is reinstalled, if the new one looks very different.
+// Chrome on Android then checks at most once a day when the app is opened, asks about a new name, and applies the update while
+// the phone is charging on Wi-Fi. It keeps the old icon if the average difference per pixel and channel (red, green, blue,
+// alpha) is 11% or more, so make a bigger change in steps, days apart. See WebApkUpdateManager.java in Chromium.
 const { chromium } = require('@playwright/test'), dir = require('path').join(__dirname, '../app/');
 (async () => {
   const b = await chromium.launch(), page = 'file://' + dir + 'index.html';
