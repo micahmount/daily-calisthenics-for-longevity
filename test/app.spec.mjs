@@ -167,16 +167,16 @@ test('an unsaved workout is never lost without a second tap', async ({ page, ope
 test('own workouts move over in the backup code, and damaged ones are left out', async ({ page, open }) => {
   await open();
   await page.evaluate(() => { Mine.save({ id: 'my-1', name: 'Séance 💪', blocks: [{ kind: 'work', rounds: 2, work: 40, rest: 0, exercises: ['squat'] }] }); });
-  await page.tap('#profile'); await page.tap('summary'); await page.tap('#bcopy');
+  await page.tap('#more'); await page.tap('#profile'); await page.tap('summary'); await page.tap('#bcopy');
   await expect(page.locator('#bcode')).not.toHaveValue('');
   const code = await page.inputValue('#bcode');
   await page.evaluate(() => localStorage.clear()); await page.reload();
-  await page.tap('#profile'); await page.tap('summary'); await page.fill('#bcode', code); await page.tap('#badd');
+  await page.tap('#more'); await page.tap('#profile'); await page.tap('summary'); await page.fill('#bcode', code); await page.tap('#badd');
   await expect(page.locator('#bmsg')).toHaveText('Added 1 you built.');
   await page.reload();
   expect(await page.evaluate(() => Mine.all.map(w => w.name))).toEqual(['Séance 💪']);
   const bad = { mine: [null, { id: 'my-2' }, { id: 'core-5', name: 'x', blocks: [{ kind: 'work', exercises: ['squat'] }] }, { id: 'my-3', blocks: [{ kind: 'work', work: 1e9, exercises: ['constructor', 'plank'] }] }] };
-  await page.tap('#profile'); await page.tap('summary'); await page.fill('#bcode', Buffer.from(JSON.stringify(bad)).toString('base64')); await page.tap('#badd');
+  await page.tap('#more'); await page.tap('#profile'); await page.tap('summary'); await page.fill('#bcode', Buffer.from(JSON.stringify(bad)).toString('base64')); await page.tap('#badd');
   await expect(page.locator('#bmsg')).toHaveText('Added 1 you built.');
   expect(await page.evaluate(() => Mine.all.at(-1))).toEqual({ id: 'my-3', name: 'My workout', blocks: [{ kind: 'work', rounds: 1, work: 180, rest: 0, exercises: ['plank'] }] });
 });
@@ -205,7 +205,7 @@ test('a streak moves over with a code or a link, and bad codes are refused', asy
   await open({ path: '#streak=' + encodeURIComponent(code) });
   await expect(page.locator('#week')).toContainText('1 day streak');
   expect(page.url()).not.toContain('streak=');
-  await page.tap('#profile'); await page.tap('summary');
+  await page.tap('#more'); await page.tap('#profile'); await page.tap('summary');
   await page.fill('#bcode', code); await page.tap('#badd');
   await expect(page.locator('#bmsg')).toContainText('already here');
   const custom = Buffer.from(JSON.stringify({ w1799800000000: { ...entry('2027-01-10', 22), workout: 'my-own' } })).toString('base64');
@@ -221,7 +221,7 @@ test('the old address hands saved workouts to the new one, and only the old one 
   await page.goto(OLD);
   await page.evaluate(e => { Log.save('w1799990000000', e); Mine.save({ id: 'my-1', name: 'Séance 💪', blocks: [{ kind: 'work', rounds: 1, work: 40, rest: 0, exercises: ['squat'] }] }); }, entry('2027-01-12'));
   await expect(page.locator('#moved')).toBeVisible();
-  await page.tap('#profile');
+  await page.tap('#more'); await page.tap('#profile');
   await expect(page.locator('#backup')).toBeVisible();       // people with an iPhone need the code
   await expect(page.locator('[data-go=pro]')).toHaveCount(0);   // nothing about Pro on GitHub Pages
   await page.tap('#up');
@@ -240,13 +240,13 @@ test('a profile is saved on the phone, moves over in the backup code, and can be
   await open();
   const sent = []; page.on('request', r => { if (r.method() !== 'GET') sent.push(r.url()); });
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('workout-profile')));
-  await page.tap('#profile'); await page.tap('#me-units-us');
+  await page.tap('#more'); await page.tap('#profile'); await page.tap('#me-units-us');
   await page.fill('#who', 'Zoë "Z" <b>'); await page.fill('#born', '1985'); await page.fill('#ft', '5'); await page.fill('#inch', '11'); await page.fill('#kg', '165');
   await page.tap('#me-goal-strong'); await page.tap('#me-level-back'); await page.tap('#me-gear-bands'); await page.tap('#me-gear-bar'); await page.tap('#me-gear-bands');
   await page.fill('#avoid', 'Left knee');
   const all = { name: 'Zoë "Z" <b>', born: 1985, cm: 180.3, kg: 74.8, goal: 'strong', level: 'back', gear: ['bar'], avoid: 'Left knee', units: 'us' };
   expect(await saved()).toEqual(all);
-  await page.reload(); await page.tap('#profile');
+  await page.reload(); await page.tap('#more'); await page.tap('#profile');
   for (const [id, v] of Object.entries({ who: all.name, born: '1985', ft: '5', inch: '11', kg: '165', avoid: 'Left knee' })) await expect(page.locator('#' + id)).toHaveValue(v);
   await page.tap('#me-units-metric');
   await expect(page.locator('#cm')).toHaveValue('180'); await expect(page.locator('#kg')).toHaveValue('74.8');
@@ -262,7 +262,7 @@ test('a profile is saved on the phone, moves over in the backup code, and can be
   await expect(page.locator('#bcode')).not.toHaveValue('');
   const code = await page.inputValue('#bcode');
   await page.evaluate(() => localStorage.clear()); await page.reload();
-  await page.tap('#profile'); await page.fill('#who', 'Already here');
+  await page.tap('#more'); await page.tap('#profile'); await page.fill('#who', 'Already here');
   await page.tap('summary'); await page.fill('#bcode', code); await page.tap('#badd');
   await expect(page.locator('#bmsg')).toHaveText('Added your profile.');
   await expect(page.locator('#born')).toHaveValue('1985');   // the screen shows it right away
@@ -279,23 +279,23 @@ test('a profile is saved on the phone, moves over in the backup code, and can be
   expect(sent).toEqual([]);
 });
 
-test('the settings in Profile are saved, and names are only spoken with the sound on', async ({ page, open }) => {
+test('the settings are saved, and names are only spoken with the sound on', async ({ page, open }) => {
   await open();
-  await page.tap('#profile');
+  await page.tap('#more'); await page.tap('#settings');
   await page.locator('#voice').uncheck(); await page.locator('#snd').uncheck();
   await expect(page.locator('#voice')).toBeDisabled();
-  await page.reload(); await page.tap('#profile');
+  await page.reload(); await page.tap('#more'); await page.tap('#settings');
   await expect(page.locator('#snd')).not.toBeChecked(); await expect(page.locator('#voice')).not.toBeChecked(); await expect(page.locator('#fitted')).toBeChecked();
   await page.tap('#up'); await page.tap('#go');
   await expect(page.locator('#mute')).toHaveText('Unmute');
-  await page.tap('#mute'); await page.tap('#end'); await page.tap('#profile');
+  await page.tap('#mute'); await page.tap('#end'); await page.tap('#more'); await page.tap('#settings');
   await expect(page.locator('#snd')).toBeChecked(); await expect(page.locator('#voice')).toBeEnabled();
 });
 
 test('no equipment is a choice of its own', async ({ page, open }) => {
   await open();
   const gear = () => page.evaluate(() => JSON.parse(localStorage.getItem('workout-profile')).gear);
-  await page.tap('#profile'); await page.tap('#me-gear-bar'); await page.tap('#me-gear-bands');
+  await page.tap('#more'); await page.tap('#profile'); await page.tap('#me-gear-bar'); await page.tap('#me-gear-bands');
   await page.tap('#me-gear-none');                   // takes the others off
   expect(await gear()).toEqual(['none']);
   await expect(page.locator('#me-gear-none')).toHaveAttribute('aria-pressed', 'true');
@@ -350,7 +350,7 @@ test('the text about injuries is read with care', () => {
 test('the profile changes the daily workouts, and each change can be undone', async ({ page, open }) => {
   await open();
   await expect(page.locator('#fitbox')).toBeHidden();
-  await page.tap('#profile');
+  await page.tap('#more'); await page.tap('#profile');
   await page.fill('#avoid', 'Left knee');
   await expect(page.locator('#outs')).toContainText('squat');
   await page.tap('#me-level-active'); await page.tap('#me-goal-strong');
@@ -370,11 +370,11 @@ test('the profile changes the daily workouts, and each change can be undone', as
   await page.tap('[data-keep=squat]');
   expect(await names()).not.toContain('Squat');
   await page.tap('[data-keep=squat]');
-  await page.tap('#profile'); await page.fill('#avoid', 'Both knees'); await page.tap('#up');
+  await page.tap('#more'); await page.tap('#profile'); await page.fill('#avoid', 'Both knees'); await page.tap('#up');
   expect(await names(), 'a new injury is not ignored').not.toContain('Squat');
 
-  await page.tap('#fitset'); await page.locator('#fitted').uncheck();
-  await expect(page.locator('#outs')).toContainText('fitting is off'); await page.tap('#up');
+  await page.tap('#fitset'); await page.locator('#fitted').uncheck(); await page.tap('[data-go=profile]');
+  await expect(page.locator('#outs')).toContainText('fitting is off'); await page.tap('#up'); await page.tap('#up');
   await expect(page.locator('#fit')).toContainText('not used');
   expect(await names()).toEqual(expect.arrayContaining(['Half squat', 'Short reverse lunge']));
   await expect(page.locator('.swap')).toHaveCount(0);
@@ -391,13 +391,13 @@ test('the profile changes the daily workouts, and each change can be undone', as
 test("the profile's level is a starting point, and people's own choices win", async ({ page, open }) => {
   await open();
   await page.tap('#all'); await page.tap('#all');    // standard and back, which saves the easier version for each move
-  await page.tap('#profile'); await page.tap('#me-level-active'); await page.tap('#up');
+  await page.tap('#more'); await page.tap('#profile'); await page.tap('#me-level-active'); await page.tap('#up');
   await expect(page.locator('#moves')).toContainText('Forearm plank');
   await page.tap('[data-e=plank]');
   await expect(page.locator('#moves')).toContainText('Knee plank');
   await page.reload();
   await expect(page.locator('#moves')).toContainText('Knee plank');
-  await page.tap('#profile'); await page.tap('#me-level-fresh'); await page.tap('#up');
+  await page.tap('#more'); await page.tap('#profile'); await page.tap('#me-level-fresh'); await page.tap('#up');
   await expect(page.locator('#moves')).toContainText('25 seconds');
   await expect(page.locator('#go')).toHaveText('Start 5 minutes');
 });
@@ -416,7 +416,7 @@ test("people's own workouts keep their moves, whatever the profile says", async 
 test('people can join the interest list for Pro and leave it again', async ({ page, open, server }) => {
   await open();
   const sent = []; page.on('request', r => { if (r.method() !== 'GET') sent.push(r.postDataJSON()); });
-  await page.tap('#profile'); await page.tap('[data-go=pro]');
+  await page.tap('#more'); await page.tap('#profile'); await page.tap('[data-go=pro]');
   await expect(page.locator('.pro li')).toHaveCount(await page.evaluate(() => PRO.features.length));
   await page.tap('[data-go=interest]');
   await page.tap('[data-pro=join]');
@@ -429,7 +429,7 @@ test('people can join the interest list for Pro and leave it again', async ({ pa
   await expect(page.locator('#llist')).toContainText('You are on the list');
   expect(server.list.people()).toMatchObject([{ email: 'someone@example.com', answer: 'yes', price: await page.evaluate(() => PRO.year) }]);
   expect(Object.keys(sent[0]).sort()).toEqual(['answer', 'email', 'key', 'price']);   // nothing about workouts
-  await page.reload(); await page.tap('#profile'); await page.tap('[data-go=pro]');
+  await page.reload(); await page.tap('#more'); await page.tap('#profile'); await page.tap('[data-go=pro]');
   await expect(page.locator('#llist')).toContainText('Someone@Example.com');
   await page.tap('[data-pro=leave]');
   await expect(page.locator('[data-go=interest]')).toBeVisible();
@@ -443,7 +443,7 @@ test('people can join the interest list for Pro and leave it again', async ({ pa
 test('leaving the list after joining again on another phone explains what to do', async ({ page, open }) => {
   await open();
   await page.evaluate(() => { Interest.keep({ email: 'a@example.com', key: 'old' }); fetch = async () => new Response('{}', { status: 404 }); });
-  await page.tap('#profile'); await page.tap('[data-go=pro]'); await page.tap('[data-pro=leave]');
+  await page.tap('#more'); await page.tap('#profile'); await page.tap('[data-go=pro]'); await page.tap('[data-pro=leave]');
   await expect(page.locator('#promsg')).toContainText('another phone');
   await page.tap('#up'); await page.tap('[data-go=pro]');
   await expect(page.locator('[data-go=interest]')).toBeVisible();
@@ -453,7 +453,7 @@ test('joining with no connection says so and keeps what was typed', async ({ pag
   await open();
   // Not page.route: in WebKit it misses requests once the service worker is running, and the sign-up would go through.
   await page.evaluate(() => { fetch = async () => { throw new TypeError('offline'); }; });
-  await page.tap('#profile'); await page.tap('[data-go=pro]'); await page.tap('[data-go=interest]'); await page.tap('[data-pro=no]');
+  await page.tap('#more'); await page.tap('#profile'); await page.tap('[data-go=pro]'); await page.tap('[data-go=interest]'); await page.tap('[data-pro=no]');
   await page.fill('#email', 'someone@example.com'); await page.tap('[data-pro=join]');
   await expect(page.locator('#promsg')).toContainText('No connection');
   await expect(page.locator('#email')).toHaveValue('someone@example.com');
@@ -488,11 +488,12 @@ test('the app opens offline, and a new version arrives by the second opening', a
 
   const { edits } = server;
   try {
-    edits['index.html'] = readFileSync(dist + 'index.html', 'utf8').replace(/(id="version">)[^<]*/, '$1v next');
+    edits['index.html'] = readFileSync(dist + 'index.html', 'utf8').replace(/(name="version" content=")[^"]*/, '$1v next');
     edits['sw.js'] = readFileSync(dist + 'sw.js', 'utf8').replace(/workout-[0-9a-f]{10}/, 'workout-next');
     await page.reload();                             // first opening fetches it in the background
     await expect.poll(() => page.evaluate(async () => (await caches.keys()).join())).toBe('workout-next');
     await page.reload();
+    await page.tap('#more'); await page.tap('#about');
     await expect(page.locator('#version')).toHaveText('v next');
   } finally { for (const f in edits) delete edits[f]; }
 });

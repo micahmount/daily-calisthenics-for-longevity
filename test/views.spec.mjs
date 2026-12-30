@@ -29,7 +29,7 @@ test('the start screen fits', async ({ page, open }, info) => {
   await open({ saved: { all: { w1799900000000: entry('2027-01-11'), w1799990000000: entry('2027-01-12', 10) } } });
   await shot(page, info, 'start');
   for (const w of library.WORKOUTS.filter(w => w.daily)) { await page.tap('#pick-' + w.id); expect(await problems(page), w.name).toEqual([]); }
-  await page.locator('#version').scrollIntoViewIfNeeded();
+  await page.evaluate(() => scrollTo(0, 1e6));
   expect(await problems(page), 'at the bottom').toEqual([]);
   await shot(page, info, 'start, bottom');
 });
@@ -85,7 +85,7 @@ test('the library screens fit', async ({ page, open }, info) => {
 
 test('workouts fitted to a profile fit the screen', async ({ page, open }, info) => {
   await open();
-  await page.tap('#profile'); await page.tap('#me-level-fresh'); await page.tap('#me-goal-weight'); await page.tap('#me-gear-bar'); await page.fill('#avoid', 'Left knee, push-ups');
+  await page.tap('#more'); await page.tap('#profile'); await page.tap('#me-level-fresh'); await page.tap('#me-goal-weight'); await page.tap('#me-gear-bar'); await page.fill('#avoid', 'Left knee, push-ups');
   expect(await problems(page), 'profile').toEqual([]);
   await page.locator('#me-goal-weight').scrollIntoViewIfNeeded(); await shot(page, info, 'profile, goal');
   await page.locator('#outs').evaluate(e => e.scrollIntoView({ block: 'center' })); await shot(page, info, 'profile, avoid');
@@ -99,9 +99,16 @@ test('workouts fitted to a profile fit the screen', async ({ page, open }, info)
   await expect(page.locator('#fit')).toContainText('none were swapped'); expect(await problems(page), 'nothing left').toEqual([]);
 });
 
+test('the menu and what is in it fit', async ({ page, open }, info) => {
+  await open();
+  await page.tap('#more'); expect(await problems(page, ['#menu']), 'menu').toEqual([]); await shot(page, info, 'menu');
+  await page.touchscreen.tap(20, 200); await expect(page.locator('#menu')).toBeHidden();      // a tap beside it closes it
+  for (const name of ['settings', 'about']) { await page.tap('#more'); await page.tap('#' + name); expect(await problems(page), name).toEqual([]); await shot(page, info, name); await page.goBack(); await expect(page.locator('#home')).toBeVisible(); }
+});
+
 test('the profile, Pro and interest list screens fit', async ({ page, open }, info) => {
   await open();
-  await page.tap('#profile');
+  await page.tap('#more'); await page.tap('#profile');
   for (const units of ['metric', 'us']) { await page.tap('#me-units-' + units); expect(await problems(page), 'profile, ' + units).toEqual([]); }
   await shot(page, info, 'profile');
   await page.tap('summary'); expect(await problems(page), 'profile, with the backup section open').toEqual([]);

@@ -363,9 +363,9 @@ const field = (id, label, value, more = '', unit = '') => `<label class="field">
 const digits = 'inputmode="decimal" maxlength="6"', wrong = id => `<p class="bad" id="bad-${id}" role="status"></p>`;
 const options = (k, label, from) => `<h2 id="l-${k}">${label}</h2><div class="chips" role="group" aria-labelledby="l-${k}">${Object.entries(from).map(([v, t]) => `<button id="me-${k}-${v}" data-me="${k}" data-v="${v}" aria-pressed="${[Profile.me[k]].flat().includes(v)}">${t}</button>`).join('')}</div>`;
 const setting = (id, label, on, off) => `<label><input type="checkbox" id="${id}"${on ? ' checked' : ''}${off ? ' disabled' : ''}>${label}</label>`;
-const says = t => t ? `<p>${t}</p>` : '', effect = t => says(t && (S.nofit ? 'Changes nothing while fitting is off in Settings above.' : t));
+const says = t => t ? `<p>${t}</p>` : '', effect = t => says(t && (S.nofit ? 'Changes nothing while fitting is off in Settings.' : t));
 const outs = () => {                                 // what was understood from the text about injuries
-  if (S.nofit) return 'Changes nothing while fitting is off in Settings above.';
+  if (S.nofit) return 'Changes nothing while fitting is off in Settings.';
   if (!Profile.me.avoid) return 'Name a move or a body part, such as push-ups or left knee.';
   const names = Object.keys(Fit.out(Profile.me.avoid)).filter(id => !kept().includes(id)).map(id => EXERCISES[id].name.toLowerCase());
   return names.length || kept().length ? `Kept out of the daily workouts: ${names.join(', ') || 'none, because you put them back'}. This is a best guess from your words, not medical advice, so check what is left.` : 'No move or body part recognized, so this changes nothing. Try words such as push-ups or knee.';
@@ -376,8 +376,7 @@ Object.assign(screens, {
   profile() {
     const me = Profile.me, m = Profile.metric, [ft, inch] = feet(), unit = (v, t) => `<button id="me-units-${v}" data-me="units" data-v="${v}" aria-pressed="${m === (v === 'metric')}">${t}</button>`;
     return ['<h1>Profile</h1><p>Fill in what you like. It all stays on this phone.</p>' + (PRO.offered ? '<div class="acts"><button class="solid" data-go="pro">Upgrade to Pro</button></div>' : ''),
-      `<h2>Settings</h2><div class="opts">${setting('fitted', 'Fit workouts to my profile', !S.nofit)}${setting('snd', 'Sound', S.sound)}${setting('voice', 'Say the exercise names', S.voice, !S.sound)}</div>
-      <h2>About you</h2>${field('who', 'Name', me.name, 'maxlength="40"')}${field('born', 'Birth year', me.born, 'inputmode="numeric" maxlength="4"')}${wrong('born')}
+      `<h2>About you</h2>${field('who', 'Name', me.name, 'maxlength="40"')}${field('born', 'Birth year', me.born, 'inputmode="numeric" maxlength="4"')}${wrong('born')}
       <h2>Height and weight</h2><div class="two level" role="group" aria-label="Units">${unit('us', 'Feet, pounds')}${unit('metric', 'Metric')}</div>
       ${m ? field('cm', 'Height', me.cm && Math.round(me.cm), digits, 'cm') : `<div class="pair">${field('ft', 'Height', ft, 'inputmode="numeric" maxlength="1" aria-label="Height, feet"', 'ft')}${field('inch', '&nbsp;', inch, 'inputmode="numeric" maxlength="2" aria-label="Height, inches"', 'in')}</div>`}${wrong('cm')}
       ${field('kg', 'Weight', me.kg && (m ? me.kg : Math.round(me.kg / .45359237)), digits, m ? 'kg' : 'lb')}${wrong('kg')}` +
@@ -386,6 +385,13 @@ Object.assign(screens, {
       <p class="note">Changes save as you type. To take everything to another phone, use the backup below.</p>
       <div class="acts"><button data-me="clear">Clear my profile</button></div><div id="here"></div>`];
   },
+  settings: () => ['<h1>Settings</h1>', `<div class="opts">${setting('fitted', 'Fit workouts to my profile', !S.nofit)}${setting('snd', 'Sound', S.sound)}${setting('voice', 'Say the exercise names', S.voice, !S.sound)}</div>
+    <p class="note">Fitting uses the level, goal and injuries in your profile. If you hear nothing, turn up your phone's media volume.</p>
+    <div class="acts"><button data-go="profile">Edit my profile</button></div>`],
+  about: () => ['<h1>About</h1><p>Daily Calisthenics. Stick with it.</p>', `<h2>Version</h2><p id="version">${esc(document.querySelector('meta[name=version]').content)}</p>
+    <h2>Free and open source</h2><p>Anyone can read the code, suggest a change or build on it. <a href="https://github.com/micahmount/daily-calisthenics-for-longevity">See the code</a></p>
+    <h2>Your data</h2><p>Your workouts and profile stay on this phone.${PRO.offered ? ' Only joining the Pro interest list sends anything: your email and your answer.' : ''}</p>
+    <h2>Take care</h2><p>Stop if something hurts or you feel dizzy. This app is not medical advice.</p>`],
   pro: () => [`<h1>Pro<span class="soon">Coming soon</span></h1><p>${esc(PRO.about)} Everything you use today stays free.</p>`,
     `<h2>What you get</h2><ul class="pro">${PRO.features.map(([name, text]) => `<li>${TICK}<div><b>${esc(name)}</b><small>${esc(text)}</small></div></li>`).join('')}</ul>
     <p class="price"><b class="num">${esc(PRO.year)}</b>or ${esc(PRO.month)}. This is the price we have in mind.</p>` +
@@ -409,7 +415,13 @@ async function pro(b) {
   b.disabled = false; if (error) return say(error);
   renderLib(); $('llist').querySelector('h2').focus(a === 'join' ? {} : { preventScroll: true });
 }
-$('profile').onclick = $('fitset').onclick = () => { trail = [{ go: 'home' }]; openLib('profile'); };
+const fromHome = go => { trail = [{ go: 'home' }]; openLib(go); };
+$('menu').addEventListener('beforetoggle', e => {   // right under its button
+  if (e.newState !== 'open') return;
+  const r = $('more').getBoundingClientRect(); $('menu').style.top = `${r.bottom + scrollY + 4}px`; $('menu').style.left = `${r.right - 210}px`;
+});
+$('menu').onclick = e => { const go = e.target.closest('button')?.dataset.m; if (go) { $('menu').hidePopover(); fromHome(go); } };
+$('fitset').onclick = () => fromHome('settings');
 // Turns what is in a box into what is saved. Undefined clears it.
 const typed = id => {
   const v = $(id).value.trim().replace(',', '.'), n = v === '' ? undefined : /^\d+(\.\d+)?$/.test(v) ? +v : NaN;

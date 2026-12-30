@@ -5,6 +5,7 @@
 <title>Daily Calisthenics</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Stick with it. Follow-along 5, 10 and 15 minute bodyweight workouts.">
+<meta name="version" content="v__APP_VERSION__">
 <meta name="theme-color" content="#ffd21f" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1c1700" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -63,7 +64,8 @@ a{color:inherit}.note{margin:20px 0 0;max-width:65ch}
 .week .now{border-color:var(--ink)}.week .on{background:var(--ink);color:var(--on)}
 .week svg{width:18px}.week path{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 #moved{margin:10px 0 16px;padding:14px;background:var(--panel);border-radius:12px}#moved p{margin:0}#movego{width:100%;margin-top:12px}#moved #movecode{margin-top:12px}
-#tagline{margin:6px 0 0;font-weight:600;font-size:18px;line-height:1.2}.title{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}#profile{flex:none;display:grid;justify-items:center;gap:3px;border:0;padding:0 4px;font-size:13px;margin:-4px -4px 0 0}#profile svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#tagline{margin:6px 0 0;font-weight:600;font-size:18px;line-height:1.2}.title{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}#more{flex:none;display:grid;justify-items:center;gap:3px;border:0;padding:0 4px;font-size:13px;margin:-4px -4px 0 0}#more svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round}
+#menu{position:absolute;inset:auto;margin:0;padding:6px;width:210px;color:inherit;background:var(--panel);border:2px solid var(--ink);border-radius:12px}#menu button{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:0 12px;border:0}#menu button:focus-visible{outline-offset:-3px}#menu svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #install{width:100%;margin-top:10px}#hello{margin:10px 0 0;font-weight:600}
 details{margin-top:20px;border-top:1px solid var(--line)}summary{font-weight:600;min-height:48px;display:flex;align-items:center;justify-content:space-between;cursor:pointer}summary::-webkit-details-marker{display:none}summary::after{content:"+";font-size:26px;padding:0 8px}[open]>summary::after{content:"−"}
 textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:inherit;background:none;border:2px solid var(--ink);border-radius:12px;padding:10px;margin:4px 0 10px}
@@ -142,12 +144,17 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
 <main id="home">
  <div class="top">
   <div class="title"><div><h1>Daily Calisthenics</h1><p id="tagline">Stick with it</p></div>
-   <button id="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-4 3.6-6 7.5-6s6.9 2 7.5 6"/></svg>Profile</button></div>
+   <button id="more" popovertarget="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5h.01M12 12h.01M12 19h.01"/></svg>More</button></div>
+  <div id="menu" popover>
+   <button id="profile" data-m="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-4 3.6-6 7.5-6s6.9 2 7.5 6"/></svg>Profile</button>
+   <button id="settings" data-m="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Settings</button>
+   <button id="about" data-m="about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></svg>About</button>
+  </div>
   <svg class="fig" id="hero" viewBox="4 74 192 54" role="img" aria-label="A stick figure holding a plank"></svg>
   <div id="moved" hidden>
    <p><b>This app has moved to dailycalisthenics.app.</b> Take your workouts with you, install the app from there, then delete this one.</p>
    <button class="solid" id="movego">Move my workouts</button>
-   <p id="movecode" hidden>On an iPhone, an installed app keeps its own workouts. Use <b>Copy my code</b> at the bottom of <b>Profile</b>, and <b>Add from code</b> in the same place in the new app.</p>
+   <p id="movecode" hidden>On an iPhone, an installed app keeps its own workouts. Use <b>Copy my code</b> at the bottom of <b>More</b>, <b>Profile</b>, and <b>Add from code</b> in the same place in the new app.</p>
   </div>
   <div class="week" id="week"></div>
   <div class="pick" id="pick" role="group" aria-label="Workout length"></div>
@@ -161,8 +168,7 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
   <button id="all"></button>
   <div id="moves"></div>
   <p class="note" id="start"></p>
-  <p class="note">Stop if something hurts or you feel dizzy. If you hear nothing, turn up your phone's media volume.</p>
-  <p class="note">Free and open source. <a href="https://github.com/micahmount/daily-calisthenics-for-longevity">See the code</a>. <span id="version">v__APP_VERSION__</span></p>
+  <p class="note">Stop if something hurts or you feel dizzy.</p>
  </div></div>
 </main>
 <!-- app.js puts this on the Profile screen -->
