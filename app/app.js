@@ -370,12 +370,10 @@ const outs = () => {                                 // what was understood from
   const names = Object.keys(Fit.out(Profile.me.avoid)).filter(id => !kept().includes(id)).map(id => EXERCISES[id].name.toLowerCase());
   return names.length || kept().length ? `Kept out of the daily workouts: ${names.join(', ') || 'none, because you put them back'}. This is a best guess from your words, not medical advice, so check what is left.` : 'No move or body part recognized, so this changes nothing. Try words such as push-ups or knee.';
 };
-const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 11l4 4 8-9"/></svg>';
-const joined = () => `<h2 tabindex="-1">You are on the list</h2><p>We will write to ${esc(Interest.mine.email)} when Pro opens.</p><div class="acts"><button data-pro="leave">Take me off the list</button></div><p id="promsg" role="status"></p>`;
 Object.assign(screens, {
   profile() {
     const me = Profile.me, m = Profile.metric, [ft, inch] = feet(), unit = (v, t) => `<button id="me-units-${v}" data-me="units" data-v="${v}" aria-pressed="${m === (v === 'metric')}">${t}</button>`;
-    return ['<h1>Profile</h1><p>Fill in what you like. It all stays on this phone.</p>' + (PRO.offered ? '<div class="acts"><button class="solid" data-go="pro">Upgrade to Pro</button></div>' : ''),
+    return ['<h1>Profile</h1><p>Fill in what you like. It all stays on this phone.</p>' + (PRO.link ? `<div class="acts"><a class="btn solid" href="${PRO.link}" target="_blank" rel="noopener">Upgrade to Pro</a></div>` : ''),
       `<h2>About you</h2>${field('who', 'Name', me.name, 'maxlength="40"')}${field('born', 'Birth year', me.born, 'inputmode="numeric" maxlength="4"')}${wrong('born')}
       <h2>Height and weight</h2><div class="two level" role="group" aria-label="Units">${unit('us', 'Feet, pounds')}${unit('metric', 'Metric')}</div>
       ${m ? field('cm', 'Height', me.cm && Math.round(me.cm), digits, 'cm') : `<div class="pair">${field('ft', 'Height', ft, 'inputmode="numeric" maxlength="1" aria-label="Height, feet"', 'ft')}${field('inch', '&nbsp;', inch, 'inputmode="numeric" maxlength="2" aria-label="Height, inches"', 'in')}</div>`}${wrong('cm')}
@@ -390,31 +388,9 @@ Object.assign(screens, {
     <div class="acts"><button data-go="profile">Edit my profile</button></div>`],
   about: () => ['<h1>About</h1><p>Daily Calisthenics. Stick with it.</p>', `<h2>Version</h2><p id="version">${esc(document.querySelector('meta[name=version]').content)}</p>
     <h2>Free and open source</h2><p>Anyone can read the code, suggest a change or build on it. <a href="https://github.com/micahmount/daily-calisthenics-for-longevity">See the code</a></p>
-    <h2>Your data</h2><p>Your workouts and profile stay on this phone.${PRO.offered ? ' Only joining the Pro interest list sends anything: your email and your answer.' : ''}</p>
-    <h2>Take care</h2><p>Stop if something hurts or you feel dizzy. This app is not medical advice.</p>`],
-  pro: () => [`<h1>Pro<span class="soon">Coming soon</span></h1><p>${esc(PRO.about)} Everything you use today stays free.</p>`,
-    `<h2>What you get</h2><ul class="pro">${PRO.features.map(([name, text]) => `<li>${TICK}<div><b>${esc(name)}</b><small>${esc(text)}</small></div></li>`).join('')}</ul>
-    <p class="price"><b class="num">${esc(PRO.year)}</b>or ${esc(PRO.month)}. This is the price we have in mind.</p>` +
-    (Interest.mine ? joined() : '<button class="solid add" data-go="interest">Join the interest list</button><p>Pro isn\'t built yet. Joining helps decide whether it will be.</p>')],
-  interest: () => [Interest.mine ? '<h1>Interest list</h1><p>Thank you. This helps decide what gets built.</p>' : '<h1>Join the interest list</h1><p>Be the first to know when Pro opens. You are not buying anything.</p>',
-    Interest.mine ? joined() : `<h2 id="ask">Would you pay ${esc(PRO.year)} for Pro?</h2>
-    <div class="two level" role="group" aria-labelledby="ask">${[['yes', 'Yes'], ['maybe', 'Maybe'], ['no', 'No']].map(([v, t]) => `<button data-pro="${v}" aria-pressed="false">${t}</button>`).join('')}</div>
-    <label class="field">Email<input id="email" type="email" inputmode="email" autocomplete="email" maxlength="254" aria-describedby="promsg"></label>
-    <button class="solid add" data-pro="join">Join</button><p id="promsg" role="status"></p>
-    <p class="note">We keep your email, your answer, the price shown and the date, only to plan Pro and tell you about it. Your workouts and profile are not sent. You can take yourself off the list here at any time.</p>`]
+    <h2>Your data</h2><p>Your workouts and profile stay on this phone.</p>
+    <h2>Take care</h2><p>Stop if something hurts or you feel dizzy. This app is not medical advice.</p>`]
 });
-async function pro(b) {
-  const a = b.dataset.pro, box = $('email'), say = t => { if ($('promsg')) $('promsg').textContent = t; };
-  if (a !== 'join' && a !== 'leave') { for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b); return say(''); }
-  const answer = $('llist').querySelector('.level [aria-pressed=true]')?.dataset.pro;
-  if (a === 'join' && !answer) return say('Pick Yes, Maybe or No first.');
-  if (a === 'join' && !(box.value.trim() && box.checkValidity())) { say('Type your email address.'); return box.focus(); }
-  b.disabled = true; say('One moment.');
-  const error = await (a === 'join' ? Interest.join(box.value.trim(), answer) : Interest.leave());
-  if (!b.isConnected) return;                        // the person has left this screen
-  b.disabled = false; if (error) return say(error);
-  renderLib(); $('llist').querySelector('h2').focus(a === 'join' ? {} : { preventScroll: true });
-}
 const fromHome = go => { trail = [{ go: 'home' }]; openLib(go); };
 $('menu').addEventListener('beforetoggle', e => {   // right under its button
   if (e.newState !== 'open') return;
@@ -460,7 +436,7 @@ function choose(b) {                                 // a tap on one of the prof
 const backup = $('backup');                          // one element that moves in and out, so it keeps its text and its buttons
 function renderLib() {
   const here = trail[trail.length - 1], { go, id } = here, [top, list] = screens[go](id), from = trail[trail.length - 2];
-  $('ltop').innerHTML = (from ? `<button id="up">${here.go === 'choose' ? 'Done' : `Back to ${({ home: 'today', pro: 'Pro' })[from.go] || from.go}`}</button>` : '') + top;
+  $('ltop').innerHTML = (from ? `<button id="up">${here.go === 'choose' ? 'Done' : `Back to ${from.go === 'home' ? 'today' : from.go}`}</button>` : '') + top;
   backup.remove(); $('llist').innerHTML = list; $('here')?.replaceWith(backup);
   for (const v of $('lib').querySelectorAll('svg[data-p]')) draw(v, v.dataset.p, 1);
 }
@@ -500,7 +476,6 @@ $('lib').onclick = e => {
   if (b.id === 'up') { trail.pop(); if (trail[trail.length - 1].go === 'home') { trail = []; return home(); } renderLib(); scrollTo(0, trail[trail.length - 1].at || 0); }
   else if (b.id === 'lgo') { pick(workoutById(b.dataset.id)); picked = true; store.set(); start(); }
   else if (b.dataset.go) { if (b.dataset.go === 'choose') focusOn = b.dataset.id === 'work' ? '' : 'Warm-up and stretch'; openLib(b.dataset.go, b.dataset.id); }
-  else if (b.dataset.pro) pro(b);
   else if (b.dataset.me) choose(b);
   else if (b.dataset.act) act(b, here);
   else if ('f' in b.dataset) { focusOn = b.dataset.f === 'All' ? '' : b.dataset.f; renderLib(); $('ltop').querySelector(`[data-f="${b.dataset.f}"]`).focus(); }

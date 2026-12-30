@@ -1,6 +1,6 @@
 name: Check and publish
 
-# Every pull request is checked. Every change that reaches trunk is checked, then published to dailycalisthenics.app
+# Every pull request is checked. Every change that reaches trunk is checked, then published to dailycalisthenics.app/app
 # on Cloudflare. The old address on GitHub Pages follows once that works, because it sends people to the new one.
 on:
   pull_request:
@@ -55,7 +55,7 @@ jobs:
       cancel-in-progress: false
     environment:
       name: cloudflare
-      url: https://dailycalisthenics.app
+      url: https://dailycalisthenics.app/app/
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -75,10 +75,10 @@ jobs:
       - name: Wait until the new address serves this version
         run: |
           for i in $(seq 60); do
-            curl -fsS --max-time 10 https://dailycalisthenics.app/sw.js 2>/dev/null | cmp -s - dist/sw.js && exit 0
+            curl -fsS --max-time 10 https://dailycalisthenics.app/app/sw.js 2>/dev/null | cmp -s - dist/sw.js && exit 0
             sleep 15
           done
-          echo "::error::dailycalisthenics.app does not serve this version yet."; exit 1
+          echo "::error::dailycalisthenics.app/app does not serve this version yet."; exit 1
 
   publish:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/trunk'
