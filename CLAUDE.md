@@ -1,6 +1,7 @@
 # Working on this app
 
 - `trunk` is the default branch. Merging to it publishes the app to everyone, so merge only when the owner says to.
+- The app lives at https://dailycalisthenics.app, on Cloudflare. The old address, micahmount.github.io/daily-calisthenics-for-longevity, must stay up without a custom domain in the GitHub Pages settings: a redirect would strand the workouts saved there.
 - Run `npm test` before every pull request. Without WebKit installed, run `npm run build && npx playwright test --project 'android*'` and let GitHub's checks cover the iPhones. Add a test when fixing a bug.
 - This repository is public. Never commit anyone's workout history, backup codes or `#streak=` links.
 - Keep these stable, or people lose saved workouts or end up with a second app: the storage keys `workout-log`, `workout-timer` and `workout-mine`, the workout shape in `app/mine.js`, the entry shape in `app/log.js`, the ids in `app/exercises.js` and `app/workouts.js`, and the manifest `id`.

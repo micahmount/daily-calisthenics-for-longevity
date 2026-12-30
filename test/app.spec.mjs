@@ -208,6 +208,23 @@ test('a streak moves over with a code or a link, and bad codes are refused', asy
   await expect(page.locator('#bmsg')).toContainText("didn't work");
 });
 
+test('the old address hands saved workouts to the new one, and only the old one says the app has moved', async ({ page, context }, info) => {
+  const OLD = 'https://micahmount.github.io/daily-calisthenics-for-longevity/', NEW = 'https://dailycalisthenics.app/', sent = [];
+  for (const base of [OLD, NEW]) await context.route(base + '**', r => { sent.push(r.request().url()); return r.fulfill({ path: dist + (new URL(r.request().url()).href.slice(base.length) || 'index.html') }); });
+  await page.goto(OLD);
+  await page.evaluate(e => { Log.save('w1799990000000', e); Mine.save({ id: 'my-1', name: 'Séance 💪', blocks: [{ kind: 'work', rounds: 1, work: 40, rest: 0, exercises: ['squat'] }] }); }, entry('2027-01-12'));
+  await expect(page.locator('#moved')).toBeVisible();
+  await info.attach('old address', { body: await page.screenshot(), contentType: 'image/png' });
+  const [next] = await Promise.all([context.waitForEvent('page'), page.tap('#movego')]);
+  await expect(next.locator('#hello')).toHaveText('Added 1 workout to your streak and 1 you built.');
+  await expect(next.locator('#moved')).toBeHidden();
+  expect(next.url()).toBe(NEW);
+  await next.reload();
+  expect(await next.evaluate(() => [Log.list().length, Mine.all[0].name])).toEqual([1, 'Séance 💪']);
+  expect(await page.evaluate(() => Log.list().length)).toBe(1);      // nothing is taken away from the old address
+  expect(sent.join()).not.toContain('streak');
+});
+
 test('the app opens offline, and a new version arrives by the second opening', async ({ page, context, open, server, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright can only control service workers in Chromium');
   await open({ clock: false });
