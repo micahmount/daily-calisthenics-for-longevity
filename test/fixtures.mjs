@@ -13,8 +13,8 @@ export const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const BASE = '/daily-calisthenics-for-longevity/';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 
-export const library = vm.runInNewContext(['poses', 'exercises', 'mine', 'workouts'].map(f => readFileSync(`${dist}${f}.js`, 'utf8')).join('\n') +
-  ';({ POSES, FOCUS, EXERCISES, WORKOUTS, stepsOf, minutesOf })');
+export const library = vm.runInNewContext(['poses', 'exercises', 'mine', 'workouts', 'profile', 'fit'].map(f => readFileSync(`${dist}${f}.js`, 'utf8')).join('\n') +
+  ';({ POSES, FOCUS, EXERCISES, WORKOUTS, stepsOf, minutesOf, Profile, Fit })');
 
 // Runs server/worker.js as Cloudflare would, with an empty database.
 export function newList() {

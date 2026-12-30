@@ -3,7 +3,7 @@
 const Profile = {
   GOALS: { health: 'Stay healthy', strong: 'Get stronger', mobile: 'Move more easily', weight: 'Lose weight' },
   LEVELS: { fresh: 'New to exercise', back: 'Getting back into it', active: 'Already active' },
-  GEAR: { bar: 'Pull-up bar', bands: 'Resistance bands', weights: 'Dumbbells', bench: 'Bench or sturdy chair' },
+  GEAR: { none: 'No equipment', bar: 'Pull-up bar', bands: 'Resistance bands', weights: 'Dumbbells', bench: 'Bench or sturdy chair' },
   me: {},
   // Keeps only what makes sense. Height is in centimeters and weight in kilograms, whatever units are shown.
   clean(x) {
@@ -13,7 +13,7 @@ const Profile = {
     if (!x || typeof x !== 'object') return y;
     text('name', 40); if (Number.isInteger(x.born)) num('born', 1900, new Date(Date.now()).getFullYear());
     num('cm', 90, 250); num('kg', 20, 350); one('goal', Profile.GOALS); one('level', Profile.LEVELS); text('avoid', 300);
-    if (Array.isArray(x.gear)) { const g = Object.keys(Profile.GEAR).filter(k => x.gear.includes(k)); if (g.length) y.gear = g; }
+    if (Array.isArray(x.gear)) { const g = Object.keys(Profile.GEAR).filter(k => x.gear.includes(k)), some = g.filter(k => k !== 'none'); if (g.length) y.gear = some.length ? some : g; }   // none can't go with the others
     if (['us', 'metric'].includes(x.units)) y.units = x.units;
     return y;
   },

@@ -6,9 +6,14 @@ const store = {
   get() { try { return JSON.parse(localStorage.getItem('workout-timer')) || {}; } catch { return {}; } },
   set() { try { localStorage.setItem('workout-timer', JSON.stringify(S)); } catch {} }
 };
-// std lists the moves switched to the standard version; everything else runs the easier one.
+// std holds the version picked for a move, true for standard. A move without one follows the profile, or else runs the easier one.
+// nofit is true when workouts should not follow the profile. kept lists the moves someone put back after a swap.
 const S = Object.assign({ sound: true, voice: true, std: {} }, store.get());
-const isEasy = id => !!EXERCISES[id].easy && !S.std[id];
+const isEasy = id => !!EXERCISES[id].easy && !(S.std[id] ?? (!S.nofit && Profile.me.level === 'active'));
+// What was put back counts only for the goal and injuries it was put back under, so a new injury is never ignored.
+const reason = () => JSON.stringify([Profile.me.goal, Profile.me.avoid]);
+const kept = () => S.kept?.reason === reason() ? S.kept.ids : [];
+const plan = w => S.nofit || !WORKOUTS.includes(w) ? w : Fit.workout(w, Profile.me, kept());      // people's own workouts stay as they made them
 const daily = WORKOUTS.filter(w => w.daily);
 Mine.load(); Profile.load();
 let W = workoutById(S.workout) || daily[0];         // the workout that is picked or running
@@ -154,17 +159,17 @@ function tick() {
   if (sec !== lastSec) { if (sec <= 3 && lastSec !== -1) cue.tick(); lastSec = sec; tickView(); }
 }
 function start() {
-  wakeAudio(); steps = build(W); track(); skipped.clear(); view('run'); enter(0); stayAwake(true);
+  wakeAudio(); steps = build(plan(W)); track(); skipped.clear(); view('run'); enter(0); stayAwake(true);
 }
 let last = null;                                     // id of the workout just logged
 function finish() {
   cue.done(); stayAwake(false);
   const of = steps.filter(s => s.move).length, done = of - skipped.size, counts = done * 2 >= of;
   last = counts ? 'w' + Date.now() : null;
-  if (counts) Log.save(last, { day: Log.key(new Date(Date.now())), workout: W.id, len: minutesOf(W), done, of });
+  if (counts) Log.save(last, { day: Log.key(new Date(Date.now())), workout: W.id, len: minutesOf(plan(W)), done, of });
   const n = Log.stats().streak;
   say(counts ? `Workout done. ${n > 1 ? `That makes ${n} days in a row.` : 'Day one is in the bag.'}` : 'Workout ended.');
-  $('dsum').textContent = `${W.name}, ${minutesOf(W)} minutes. ${done} of ${of} moves done.` + (counts ? '' : ' Finish at least half the moves for it to count toward your streak.');
+  $('dsum').textContent = `${W.name}, ${minutesOf(plan(W))} minutes. ${done} of ${of} moves done.` + (counts ? '' : ' Finish at least half the moves for it to count toward your streak.');
   $('dtitle').textContent = counts ? `Day ${n}` : 'Workout ended';
   $('feel').hidden = $('undo').hidden = $('dstick').hidden = !counts; $('advice').textContent = ''; $('level').hidden = true;
   for (const b of $('feel').querySelectorAll('button')) b.setAttribute('aria-pressed', false);
@@ -183,7 +188,7 @@ function feel(f) {
   Log.save(last, { ...Log.all[last], feel: f });
   for (const b of $('feel').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.f === f);
   const same = Log.list().filter(e => workoutOf(e) === W), before = same[same.length - 2];
-  const ids = [...new Set(stepsOf(W).filter(s => s.move && EXERCISES[s.move].easy).map(s => s.move))];
+  const ids = [...new Set(stepsOf(plan(W)).filter(s => s.move && EXERCISES[s.move].easy).map(s => s.move))];
   const up = ids.find(isEasy), down = ids.filter(id => !isEasy(id)).pop();
   const [y, m, d] = Log.list()[0].day.split('-').map(Number), ready = new Date(y, m - 1, d + 14, 12);
   let text; offer = null;
@@ -219,37 +224,49 @@ function home() { hush(); stayAwake(false); view('home'); tab('home'); renderHom
 
 // ---------- start screen ----------
 const esc = t => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-const allStd = () => stepsOf(W).every(s => !s.move || !isEasy(s.move));
+const allStd = () => stepsOf(plan(W)).every(s => !s.move || !isEasy(s.move));
 let picked = false;                                  // until a workout is picked, take turns through the daily ones
 function renderHome() {
   const past = Log.list().filter(e => daily.includes(workoutOf(e))), prev = past[past.length - 1];
-  const next = daily[prev ? (daily.indexOf(workoutOf(prev)) + 1) % daily.length : 0], len = minutesOf(W);
+  const next = daily[prev ? (daily.indexOf(workoutOf(prev)) + 1) % daily.length : 0], now = plan(W), len = minutesOf(now);
   if (!picked && W !== next) { pick(next); return renderHome(); }
   week($('week'));
   $('all').textContent = allStd() ? 'Make every move easier' : 'Make every move standard';
-  $('pick').innerHTML = daily.map(w => `<button id="pick-${w.id}" data-w="${w.id}" aria-pressed="${w === W}"><span class="num">${minutesOf(w)}</span>${w === next && past.length ? 'up next' : 'minutes'}</button>`).join('');
+  $('pick').innerHTML = daily.map(w => `<button id="pick-${w.id}" data-w="${w.id}" aria-pressed="${w === W}"><span class="num">${minutesOf(plan(w))}</span>${w === next && past.length ? 'up next' : 'minutes'}</button>`).join('');
   $('go').textContent = `Start ${len} minutes`;
-  $('snd').checked = S.sound; $('voice').checked = S.voice; $('voice').disabled = !S.sound;
   $('ltitle').textContent = W.name;
+  renderFit(now);
   const groups = [];
-  for (const s of stepsOf(W).filter(s => s.move)) {
+  for (const s of stepsOf(now).filter(s => s.move)) {
     const label = { warm: 'Warm-up', cool: 'Cool-down' }[s.kind] || 'Workout';
     let g = groups.find(g => g.label === label); if (!g) groups.push(g = { label, rows: [] });
-    const r = g.rows.find(r => r.move === s.move && r.sec === s.sec); r ? r.n++ : g.rows.push({ ...s, n: 1 });
+    const r = g.rows.find(r => r.move === s.move && r.sec === s.sec && r.was?.id === s.was?.id); r ? r.n++ : g.rows.push({ ...s, n: 1 });
   }
   $('moves').innerHTML = groups.map(g => `<h3>${g.label}</h3>` + g.rows.map(r => {
     const m = show(r), e = EXERCISES[r.move].easy;
-    return `<div class="row"><svg class="fig" viewBox="0 0 200 130" data-p="${pose(r)}" aria-hidden="true"></svg><div><b>${esc(m.name)}</b><small>${r.sec} seconds${r.n > 1 ? `, ${r.n} times` : ''}. ${esc(m.cue)}</small></div>${e ? `<button data-e="${r.move}" aria-label="${esc(m.name)}: switch to the ${isEasy(r.move) ? 'standard' : 'easier'} version">${isEasy(r.move) ? 'Make standard' : 'Make easier'}</button>` : '<span></span>'}</div>`;
+    return `<div class="row"><svg class="fig" viewBox="0 0 200 130" data-p="${pose(r)}" aria-hidden="true"></svg><div><b>${esc(m.name)}</b><small>${r.sec} seconds${r.n > 1 ? `, ${r.n} times` : ''}. ${esc(m.cue)}</small>${swapped(r)}</div>${e ? `<button data-e="${r.move}" aria-label="${esc(m.name)}: switch to the ${isEasy(r.move) ? 'standard' : 'easier'} version">${isEasy(r.move) ? 'Make standard' : 'Make easier'}</button>` : '<span></span>'}</div>`;
   }).join('')).join('');
   for (const v of $('moves').querySelectorAll('svg')) draw(v, v.dataset.p, 1);
 }
-const flip = id => { S.std[id] = !S.std[id]; store.set(); };
-$('all').onclick = () => { const on = !allStd(); for (const s of stepsOf(W)) if (s.move) S.std[s.move] = on; store.set(); renderHome(); };
+// Says what the profile changed, with a way to undo each swap or all of it.
+const swapped = r => r.was ? `<button class="swap" data-keep="${r.was.id}">In place of ${esc(EXERCISES[r.was.id].name.toLowerCase())}: ${r.was.why}. <u>Put it back</u></button>`
+  : kept().includes(r.move) && !S.nofit ? `<button class="swap" data-keep="${r.move}">You put this back. <u>Swap it again</u></button>` : '';
+function renderFit(now) {
+  const { level, goal, avoid } = Profile.me, on = !S.nofit, n = new Set(stepsOf(now).filter(s => s.was).map(s => s.was.id)).size, gone = on ? new Set(W.blocks.flatMap(b => b.exercises)).size - new Set(now.blocks.flatMap(b => b.exercises.map((e, k) => b.was?.[k]?.id || e))).size : 0;
+  const some = WORKOUTS.includes(W) && (level || Fit.SWAPS[goal] || Object.keys(Fit.out(avoid)).length);
+  $('fitbox').hidden = !some;
+  $('fit').innerHTML = !some ? '' : !on ? 'Your profile is not used in this workout.' : now.stuck ? '<b>Every main move here uses something you want to avoid, so none were swapped for that.</b> Skip what you need to, or build your own workout.'
+    : [n && `${n} ${n > 1 ? 'moves' : 'move'} swapped`, gone && `${gone} left out`, level === 'fresh' && 'a little more rest', level === 'active' ? 'moves start on standard' : level && 'moves start on easier'].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase()) + '.' + (n || gone ? ' See the list below.' : '');
+  $('start').textContent = on && level === 'active' ? 'You need no equipment. You said you are already active, so moves start on the standard version. Make any of them easier whenever you like.' : 'You need no equipment. Moves start on the easier version, which suits your first two weeks. After that, switch one or two at a time to standard.';
+}
+const flip = id => { S.std[id] = isEasy(id); store.set(); };
+$('all').onclick = () => { const on = !allStd(); for (const s of stepsOf(plan(W))) if (s.move) S.std[s.move] = on; store.set(); renderHome(); };
 
 $('pick').onclick = e => { const b = e.target.closest('button'); if (b) { pick(workoutById(b.dataset.w)); picked = true; store.set(); renderHome(); $('pick-' + W.id).focus(); } };
-$('moves').onclick = e => { const b = e.target.closest('[data-e]'); if (b) { const id = b.dataset.e; flip(id); renderHome(); $('moves').querySelector(`[data-e="${id}"]`).focus(); } };
-$('snd').onchange = e => { S.sound = e.target.checked; store.set(); renderHome(); };
-$('voice').onchange = e => { S.voice = e.target.checked; store.set(); };
+$('moves').onclick = e => {
+  const k = e.target.closest('[data-keep]')?.dataset.keep;
+  if (k) { S.kept = { reason: reason(), ids: kept().includes(k) ? kept().filter(x => x !== k) : [...kept(), k] }; store.set(); renderHome(); return $('moves').querySelector(`[data-keep="${k}"]`)?.focus(); }
+  const b = e.target.closest('[data-e]'); if (b) { const id = b.dataset.e; flip(id); renderHome(); $('moves').querySelector(`[data-e="${id}"]`).focus(); } };
 $('go').onclick = start;
 $('pause').onclick = () => pause(state === 'run');
 $('skip').onclick = () => jump(1);
@@ -304,9 +321,9 @@ function change(b) {                                 // a tap on one of the buil
 const screens = {
   workouts: () => [`<h1>Workouts</h1><p>Pick one to start, or put together your own.</p>${S.draft ? '' : '<div class="acts"><button class="solid" data-act="new">Build a workout</button></div>'}`,
     (S.draft ? `<h2>Not saved yet</h2><div class="acts"><button data-go="edit" data-id="">Continue ${esc(S.draft.name || 'your workout')}</button><button data-act="discard">Discard it</button></div>` : '') +
-    (Mine.all.length ? `<h2>Yours</h2>${Mine.all.map(listed).join('')}` : '') + (S.draft || Mine.all.length ? '<h2>Daily</h2>' : '') + WORKOUTS.map(listed).join('')],
+    (Mine.all.length ? `<h2>Yours</h2>${Mine.all.map(listed).join('')}` : '') + (S.draft || Mine.all.length ? '<h2>Daily</h2>' : '') + WORKOUTS.map(plan).map(listed).join('')],
   workout(id) {
-    const w = workoutById(id);
+    const w = plan(workoutById(id));
     return [`<h1>${esc(w.name)}</h1><p>${esc(about(w))}</p><button class="solid" id="lgo" data-id="${id}">Start ${count(minutesOf(w), 'minute')}</button>
       <div class="acts">${isMine(id) ? '<button data-act="edit">Change it</button><button data-act="delete">Delete it</button>' : '<button data-act="copy">Copy and change it</button>'}</div>`,
       w.blocks.map(b => `<h2>${KINDS[b.kind]}</h2><p class="how">${[b.rounds > 1 && count(b.rounds, 'round'), `${b.work} seconds each`, b.rest && `${b.rest} seconds rest`].filter(Boolean).join(', ')}</p>` +
@@ -334,7 +351,7 @@ const screens = {
       })];
   },
   exercise(id) {
-    const e = EXERCISES[id], m = show({ move: id }), used = [...WORKOUTS, ...Mine.all].filter(w => w.blocks.some(b => b.exercises.includes(id)));
+    const e = EXERCISES[id], m = show({ move: id }), used = [...WORKOUTS, ...Mine.all].map(plan).filter(w => w.blocks.some(b => b.exercises.includes(id)));
     return [`<h1>${esc(m.name)}</h1>${fig(m.pose, ' id="lfig"')}` + (e.easy ? `<div class="two level" role="group" aria-label="Version used in your workouts"><button data-std="" aria-pressed="${isEasy(id)}">Easier</button><button data-std="1" aria-pressed="${!isEasy(id)}">Standard</button></div><p>${isEasy(id) ? `This is the easier version of: ${esc(e.name)}. ` : ''}Your workouts use the version you pick here.</p>` : ''),
       `<h2>How to do it</h2><ol>${m.how.map(t => `<li>${esc(t)}</li>`).join('')}</ol><h2>Works</h2><p>${esc(works(e))}</p>` +
       (used.length ? `<h2>In these workouts</h2>` + used.map(listed).join('') : '')];
@@ -345,21 +362,36 @@ const feet = () => { const n = Math.round(Profile.me.cm / 2.54); return Profile.
 const field = (id, label, value, more = '', unit = '') => `<label class="field">${label}<span class="unit"><input class="inp" id="${id}" value="${esc(String(value ?? ''))}" autocomplete="off" ${more}>${unit && `<i>${unit}</i>`}</span></label>`;
 const digits = 'inputmode="decimal" maxlength="6"', wrong = id => `<p class="bad" id="bad-${id}" role="status"></p>`;
 const options = (k, label, from) => `<h2 id="l-${k}">${label}</h2><div class="chips" role="group" aria-labelledby="l-${k}">${Object.entries(from).map(([v, t]) => `<button id="me-${k}-${v}" data-me="${k}" data-v="${v}" aria-pressed="${[Profile.me[k]].flat().includes(v)}">${t}</button>`).join('')}</div>`;
+const setting = (id, label, on, off) => `<label><input type="checkbox" id="${id}"${on ? ' checked' : ''}${off ? ' disabled' : ''}>${label}</label>`;
+const says = t => t ? `<p>${t}</p>` : '', effect = t => says(t && (S.nofit ? 'Changes nothing while fitting is off in Settings.' : t));
+const outs = () => {                                 // what was understood from the text about injuries
+  if (S.nofit) return 'Changes nothing while fitting is off in Settings.';
+  if (!Profile.me.avoid) return 'Name a move or a body part, such as push-ups or left knee.';
+  const names = Object.keys(Fit.out(Profile.me.avoid)).filter(id => !kept().includes(id)).map(id => EXERCISES[id].name.toLowerCase());
+  return names.length || kept().length ? `Kept out of the daily workouts: ${names.join(', ') || 'none, because you put them back'}. This is a best guess from your words, not medical advice, so check what is left.` : 'No move or body part recognized, so this changes nothing. Try words such as push-ups or knee.';
+};
 const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 11l4 4 8-9"/></svg>';
 const joined = () => `<h2 tabindex="-1">You are on the list</h2><p>We will write to ${esc(Interest.mine.email)} when Pro opens.</p><div class="acts"><button data-pro="leave">Take me off the list</button></div><p id="promsg" role="status"></p>`;
 Object.assign(screens, {
   profile() {
     const me = Profile.me, m = Profile.metric, [ft, inch] = feet(), unit = (v, t) => `<button id="me-units-${v}" data-me="units" data-v="${v}" aria-pressed="${m === (v === 'metric')}">${t}</button>`;
-    return ['<h1>Profile</h1><p>Fill in what you like. It stays on this phone.</p>' + (PRO.offered ? '<div class="acts"><button class="solid" data-go="pro">Upgrade to Pro</button></div>' : ''),
+    return ['<h1>Profile</h1><p>Fill in what you like. It all stays on this phone.</p>' + (PRO.offered ? '<div class="acts"><button class="solid" data-go="pro">Upgrade to Pro</button></div>' : ''),
       `<h2>About you</h2>${field('who', 'Name', me.name, 'maxlength="40"')}${field('born', 'Birth year', me.born, 'inputmode="numeric" maxlength="4"')}${wrong('born')}
       <h2>Height and weight</h2><div class="two level" role="group" aria-label="Units">${unit('us', 'Feet, pounds')}${unit('metric', 'Metric')}</div>
       ${m ? field('cm', 'Height', me.cm && Math.round(me.cm), digits, 'cm') : `<div class="pair">${field('ft', 'Height', ft, 'inputmode="numeric" maxlength="1" aria-label="Height, feet"', 'ft')}${field('inch', '&nbsp;', inch, 'inputmode="numeric" maxlength="2" aria-label="Height, inches"', 'in')}</div>`}${wrong('cm')}
       ${field('kg', 'Weight', me.kg && (m ? me.kg : Math.round(me.kg / .45359237)), digits, m ? 'kg' : 'lb')}${wrong('kg')}` +
-      options('goal', 'Main goal', Profile.GOALS) + options('level', 'Where you are now', Profile.LEVELS) + options('gear', 'Equipment you have', Profile.GEAR) +
-      `<h2 id="l-avoid">Injuries or moves to avoid</h2><textarea id="avoid" aria-labelledby="l-avoid" maxlength="300">${esc(me.avoid || '')}</textarea>
+      options('goal', 'Main goal', Profile.GOALS) + effect(Fit.GOAL[me.goal]) + options('level', 'Where you are now', Profile.LEVELS) + effect(Fit.LEVEL[me.level]) + options('gear', 'Equipment you have', Profile.GEAR) + says(me.gear && (me.gear.includes('none') ? 'Every move works without equipment.' : 'No moves use equipment yet, so this changes nothing for now.')) +
+      `<h2 id="l-avoid">Injuries or moves to avoid</h2><textarea id="avoid" aria-labelledby="l-avoid" maxlength="300">${esc(me.avoid || '')}</textarea><p id="outs" role="status">${esc(outs())}</p>
       <p class="note">Changes save as you type. To take everything to another phone, use the backup below.</p>
       <div class="acts"><button data-me="clear">Clear my profile</button></div><div id="here"></div>`];
   },
+  settings: () => ['<h1>Settings</h1>', `<div class="opts">${setting('fitted', 'Fit workouts to my profile', !S.nofit)}${setting('snd', 'Sound', S.sound)}${setting('voice', 'Say the exercise names', S.voice, !S.sound)}</div>
+    <p class="note">Fitting uses the level, goal and injuries in your profile. If you hear nothing, turn up your phone's media volume.</p>
+    <div class="acts"><button data-go="profile">Edit my profile</button></div>`],
+  about: () => ['<h1>About</h1><p>Daily Calisthenics. Stick with it.</p>', `<h2>Version</h2><p id="version">${esc(document.querySelector('meta[name=version]').content)}</p>
+    <h2>Free and open source</h2><p>Anyone can read the code, suggest a change or build on it. <a href="https://github.com/micahmount/daily-calisthenics-for-longevity">See the code</a></p>
+    <h2>Your data</h2><p>Your workouts and profile stay on this phone.${PRO.offered ? ' Only joining the Pro interest list sends anything: your email and your answer.' : ''}</p>
+    <h2>Take care</h2><p>Stop if something hurts or you feel dizzy. This app is not medical advice.</p>`],
   pro: () => [`<h1>Pro<span class="soon">Coming soon</span></h1><p>${esc(PRO.about)} Everything you use today stays free.</p>`,
     `<h2>What you get</h2><ul class="pro">${PRO.features.map(([name, text]) => `<li>${TICK}<div><b>${esc(name)}</b><small>${esc(text)}</small></div></li>`).join('')}</ul>
     <p class="price"><b class="num">${esc(PRO.year)}</b>or ${esc(PRO.month)}. This is the price we have in mind.</p>` +
@@ -383,7 +415,13 @@ async function pro(b) {
   b.disabled = false; if (error) return say(error);
   renderLib(); $('llist').querySelector('h2').focus(a === 'join' ? {} : { preventScroll: true });
 }
-$('profile').onclick = () => { trail = [{ go: 'home' }]; openLib('profile'); };
+const fromHome = go => { trail = [{ go: 'home' }]; openLib(go); };
+$('menu').addEventListener('beforetoggle', e => {   // right under its button
+  if (e.newState !== 'open') return;
+  const r = $('more').getBoundingClientRect(); $('menu').style.top = `${r.bottom + scrollY + 4}px`; $('menu').style.left = `${r.right - 210}px`;
+});
+$('menu').onclick = e => { const go = e.target.closest('button')?.dataset.m; if (go) { $('menu').hidePopover(); fromHome(go); } };
+$('fitset').onclick = () => fromHome('settings');
 // Turns what is in a box into what is saved. Undefined clears it.
 const typed = id => {
   const v = $(id).value.trim().replace(',', '.'), n = v === '' ? undefined : /^\d+(\.\d+)?$/.test(v) ? +v : NaN;
@@ -396,19 +434,26 @@ const typed = id => {
 $('lib').addEventListener('input', e => {
   const { id, value } = e.target;
   if (id === 'who') Profile.save({ name: value });
-  else if (id === 'avoid') Profile.save({ avoid: value });
+  else if (id === 'avoid') { Profile.save({ avoid: value }); $('outs').textContent = outs(); }
   else if (['born', 'cm', 'kg', 'ft', 'inch'].includes(id)) { Profile.save(typed(id)); $(`bad-${id === 'ft' || id === 'inch' ? 'cm' : id}`).textContent = ''; }
 });
 $('lib').addEventListener('change', e => {
-  const { id } = e.target; if (!['born', 'cm', 'kg', 'ft', 'inch'].includes(id)) return;
+  const { id, checked } = e.target;
+  if (id === 'fitted') { if (checked) { delete S.nofit; delete S.kept; } else S.nofit = true; }
+  if (id === 'snd') S.sound = checked;
+  if (id === 'voice') S.voice = checked;
+  if (['fitted', 'snd', 'voice'].includes(id)) { store.set(); renderLib(); return $(id).focus({ preventScroll: true }); }
+  if (!['born', 'cm', 'kg', 'ft', 'inch'].includes(id)) return;
   const [[k, v]] = Object.entries(typed(id)), half = id === 'ft' || id === 'inch' && e.relatedTarget?.id === 'ft';
   if (v !== undefined && !(k in Profile.me) && !(half && $('inch').value === '')) $(`bad-${k}`).textContent = { born: 'Enter a year, such as 1985.', cm: 'Check your height.', kg: 'Check your weight.' }[k];
 });
 function choose(b) {                                 // a tap on one of the profile's buttons
   const { me: k, v } = b.dataset, now = Profile.me[k];
   if (k === 'clear') { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to clear it'; return; } Profile.clear(); renderLib(); scrollTo(0, 0); return $('ltop').querySelector('h1').focus({ preventScroll: true }); }
-  if (k === 'gear') Profile.save({ gear: now?.includes(v) ? now.filter(x => x !== v) : [...now || [], v] });
+  if (k === 'gear') Profile.save({ gear: now?.includes(v) ? now.filter(x => x !== v) : v === 'none' ? [v] : [...now || [], v] });
   else Profile.save({ [k]: k !== 'units' && now === v ? undefined : v });
+  // Someone who says they are active means every move, also the ones once switched back to easier.
+  if (k === 'level' && Profile.me.level === 'active') { for (const id in S.std) if (!S.std[id]) delete S.std[id]; store.set(); }
   renderLib(); $(b.id).focus({ preventScroll: true });
 }
 
@@ -435,7 +480,7 @@ function act(b, here) {
     b.dataset.sure = 1; b.textContent = 'Tap again to replace your unsaved workout'; return;
   }
   if (a === 'new') { S.draft = newDraft(); store.set(); openLib('edit'); }
-  else if (a === 'copy') { S.draft = newDraft(w); store.set(); openLib('edit'); }
+  else if (a === 'copy') { S.draft = newDraft(plan(w)); store.set(); openLib('edit'); }
   else if (a === 'edit') { if (S.draft?.id !== w.id) S.draft = editDraft(w); store.set(); openLib('edit'); }
   else if (a === 'discard' || a === 'delete') {      // both ask for a second tap
     if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = a === 'delete' ? 'Tap again to delete' : 'Tap again to discard'; return; }
