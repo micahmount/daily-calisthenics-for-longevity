@@ -9,7 +9,7 @@ const PRO = {
     ['Skill paths', 'Step-by-step routes to harder moves, such as a one-leg squat.'],
     ['Your workouts on every phone', 'Your history and streak are backed up and follow you, even if you lose your phone.'],
     ['Progress over time', 'See how far each exercise has moved up over the months.'],
-    ['Exercise requests in your name', 'Ask for a new exercise in the app, without a GitHub account.']
+    ['Integrated exercise requests', 'Ask for a new exercise right in the app. You don\'t need a GitHub account.']
   ]
 };
 // Nothing is sent until someone joins, and then only their email address, their answer and the price they saw.

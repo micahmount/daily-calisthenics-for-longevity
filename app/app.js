@@ -342,7 +342,7 @@ const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 11l4 4 8-9
 const joined = () => `<h2 tabindex="-1">You are on the list</h2><p>We will write to ${esc(Interest.mine.email)} when Pro opens.</p><div class="acts"><button data-pro="leave">Take me off the list</button></div><p id="promsg" role="status"></p>`;
 Object.assign(screens, {
   account: () => ['<h1>Account</h1><p>You don\'t need one. This app is free, and your workouts stay on this phone.</p>',
-    `<h2>Pro<span class="soon">Coming later</span></h2><p>${esc(PRO.about)} Everything you use today stays free.</p>
+    `<h2>Pro<span class="soon">Coming soon</span></h2><p>${esc(PRO.about)} Everything you use today stays free.</p>
     <ul class="pro">${PRO.features.map(([name, text]) => `<li>${TICK}<div><b>${esc(name)}</b><small>${esc(text)}</small></div></li>`).join('')}</ul>
     <p class="price"><b class="num">${esc(PRO.year)}</b>or ${esc(PRO.month)}. This is the price we have in mind.</p>` +
     (Interest.mine ? joined() : '<button class="solid add" data-go="interest">Join the interest list</button><p>Pro isn\'t built yet. Joining helps decide whether it will be.</p>')],
