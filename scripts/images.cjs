@@ -1,6 +1,6 @@
 // Draws the icons and the install screenshots into app/. Run: npm run images
-// When the icon's look changes, also change its file names here, in index.html and in the manifest: Chrome only offers the new
-// icon to people who already installed the app when the address of the icon is new.
+// When the icon's look changes, also change its file names here, in index.html and in the manifest, or Chrome won't notice.
+// Even then, Chrome on Android can keep the old icon until the app is reinstalled, if the new one looks very different.
 const { chromium } = require('@playwright/test'), dir = require('path').join(__dirname, '../app/');
 (async () => {
   const b = await chromium.launch(), page = 'file://' + dir + 'index.html';

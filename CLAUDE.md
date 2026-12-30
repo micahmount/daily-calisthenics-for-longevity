@@ -8,4 +8,5 @@
 - To add an exercise or workout, follow the comments at the top of `app/exercises.js` and `app/workouts.js`. A new figure goes in `app/poses.js`. The screens and tests pick them up on their own.
 - No frameworks or runtime dependencies. Playwright is for tests only.
 - After changing the start or workout screen, run `npm run images` to refresh the install screenshots.
-- The short name is `Workout` and the icon is the figure, chosen by the owner over a `DCL` lettering icon. If an icon changes, give its files new names (see `scripts/images.cjs`), or installed phones keep the old one.
+- The short name is `Workout` and the icon is the figure, chosen by the owner over a `DCL` lettering icon. Avoid changing it: Chrome on Android can keep the old icon on phones that already have the app until it is reinstalled.
+- The version number people see is the number of commits on `trunk` plus 6, so merge each release as one squashed commit.
