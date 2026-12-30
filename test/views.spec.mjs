@@ -93,7 +93,7 @@ test('the workout builder fits', async ({ page, open }, info) => {
   await page.locator('#b-more-work-rounds').scrollIntoViewIfNeeded();
   await shot(page, info, 'builder, times');
   await page.tap('#add-work');
-  await page.tap('[data-n=highKnees]');
+  await page.tap('#b-put-work-highKnees');
   expect(await problems(page), 'adding exercises').toEqual([]);
   await shot(page, info, 'adding exercises');
   await page.tap('#up'); await page.tap('#save');

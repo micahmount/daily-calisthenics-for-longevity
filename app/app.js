@@ -291,10 +291,11 @@ function change(b) {                                 // a tap on one of the buil
   if (act === 'less' || act === 'more') { const [lo, hi, by] = LIMITS[n]; p[n] = Math.min(hi, Math.max(lo, p[n] + (act === 'more' ? by : -by))); }
   if (act === 'out') list.splice(+n, 1);
   if (act === 'up' || act === 'down') { const to = +n + (act === 'up' ? -1 : 1); [list[n], list[to]] = [list[to], list[n]]; }
-  if (act === 'put' && list.length < 20) list.push(n);
+  if ((act === 'put' || act === 'again') && list.length < 20) list.push(n);
+  if (act === 'drop') list.splice(list.lastIndexOf(n), 1);
   store.set(); renderLib();
   // keep the focus on the same exercise when it moves
-  const at = act === 'up' ? +n - 1 : act === 'down' ? +n + 1 : n, back = [$(`b-${act}-${kind}-${at}`), $(b.id), $(`b-${act === 'up' ? 'down' : 'up'}-${kind}-${at}`), $('ltop').querySelector('h1')].find(x => x && !x.disabled);
+  const at = act === 'up' ? +n - 1 : act === 'down' ? +n + 1 : n, back = [$(`b-${act}-${kind}-${at}`), $(b.id), $(`b-put-${kind}-${n}`), $(`b-${act === 'up' ? 'down' : 'up'}-${kind}-${at}`), $('ltop').querySelector('h1')].find(x => x && !x.disabled);
   back.focus({ preventScroll: true });
 }
 const screens = {
@@ -322,8 +323,12 @@ const screens = {
   },
   choose(kind) {
     const list = part(kind).exercises;
-    return [`<h1>Add to ${KINDS[kind].toLowerCase()}</h1><p>${list.length >= 20 ? 'That is the most one part can hold.' : 'Tap an exercise to add it. Tap again to add it twice.'}</p>${chips()}`,
-      byFocus(([id, e]) => { const n = list.filter(x => x === id).length; return `<button class="item pickable" id="b-put-${kind}-${id}" data-act="put" data-kind="${kind}" data-n="${id}">${fig(e.pose)}<span><b>${esc(e.name)}</b><small>${esc(works(e))}</small></span><span class="tally">${n ? `×${n}` : '+'}</span></button>`; })];
+    return [`<h1>Add to ${KINDS[kind].toLowerCase()}</h1><p>${list.length >= 20 ? 'That is the most one part can hold.' : 'Tap an exercise to add it. Use − to take it out again, or + to do it more than once.'}</p>${chips()}`,
+      byFocus(([id, e]) => {
+        const n = list.filter(x => x === id).length, btn = (act, sign, label, off) => `<button id="b-${act}-${kind}-${id}" data-act="${act}" data-kind="${kind}" data-n="${id}" aria-label="${esc(label)}"${off ? ' disabled' : ''}>${sign}</button>`;
+        return `<div class="pickable"><button class="item" id="b-put-${kind}-${id}" data-act="put" data-kind="${kind}" data-n="${id}">${fig(e.pose)}<span><b>${esc(e.name)}</b><small>${esc(works(e))}</small></span>${n ? '' : '<i aria-hidden="true">+</i>'}</button>` +
+          (n ? `<div>${btn('drop', '−', `Take out one: ${e.name}`)}<output aria-label="Times added">${n}</output>${btn('again', '+', `Add one more: ${e.name}`, list.length >= 20)}</div>` : '') + '</div>';
+      })];
   },
   exercise(id) {
     const e = EXERCISES[id], m = show({ move: id }), used = [...WORKOUTS, ...Mine.all].filter(w => w.blocks.some(b => b.exercises.includes(id)));
