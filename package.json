@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "npm run build && node --test test/*.test.mjs",
+    "test": "npm run build && playwright test",
     "images": "node scripts/images.cjs"
   },
   "devDependencies": {
-    "playwright": "1.63.0"
+    "@playwright/test": "1.63.0"
   }
 }

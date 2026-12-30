@@ -21,10 +21,18 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm test
         env:
           BUILD: ${{ github.run_number }}
+      # Screenshots of each screen on each phone, and what went wrong if a test failed.
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: phone-screenshots-and-results
+          path: playwright-report
+          if-no-files-found: ignore
+          retention-days: 14
       - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/trunk'
         uses: actions/upload-pages-artifact@v5
         with:

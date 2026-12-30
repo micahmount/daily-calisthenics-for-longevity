@@ -88,10 +88,11 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
 .ctl{display:grid;grid-template-columns:1fr 1.7fr 1fr;gap:10px;max-width:620px;width:100%;margin:auto}
 .ctl button{min-height:64px;padding:0 6px;font-size:18px}
 #easy{display:block;margin:0 auto 10px;min-height:44px;font-size:15px}
+@media(orientation:portrait) and (max-height:600px){#clock{font-size:100px;padding:4px 0 8px}}
 @media(orientation:landscape) and (max-height:560px){
  #run{min-height:300px;grid-template:auto auto minmax(0,1fr) auto auto/1fr 1fr;column-gap:24px}
- .bar,#track{grid-column:1/-1}#pic{grid-area:3/1}#what{grid-area:4/1/6/2}#clock{grid-area:3/2;font-size:min(48vh,26vw);align-self:center}
- #foot{grid-area:4/2/6/3;align-self:end}#name{font-size:32px}#cue{min-height:0;font-size:15px}.ctl button{min-height:50px}}
+ .bar,#track{grid-column:1/-1}#pic{grid-area:3/1}#what{grid-area:4/1/6/2}#clock{grid-area:3/2/5/3;font-size:min(120vh - 280px,26vw);line-height:.8;padding:0;align-self:center}
+ #foot{grid-area:5/2;align-self:end}#name{font-size:32px}#cue{min-height:0;font-size:15px}#easy{margin-bottom:4px}#next{font-size:15px;line-height:1.2;margin-bottom:6px}.ctl button{min-height:50px}}
 /* done */
 #done{position:relative;overflow:hidden;min-height:100%;display:grid;grid-template-columns:minmax(0,440px);place-content:center;justify-items:center;text-align:center;gap:14px;padding:20px 16px}
 #done .fig{height:clamp(110px,22vh,190px);width:280px}

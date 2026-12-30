@@ -1,5 +1,5 @@
 // Draws the DCL icons and the install screenshots into app/. Run: npm run images
-const { chromium } = require('playwright'), fs = require('fs'), dir = require('path').join(__dirname, '../app/');
+const { chromium } = require('@playwright/test'), fs = require('fs'), dir = require('path').join(__dirname, '../app/');
 (async () => {
   const b = await chromium.launch(), font = fs.readFileSync(dir + 'barlow-condensed-700.woff2').toString('base64');
   // size of the lettering as a share of the icon; the maskable one stays inside Android's safe circle

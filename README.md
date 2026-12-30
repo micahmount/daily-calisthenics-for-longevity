@@ -35,11 +35,11 @@ You need [Node.js](https://nodejs.org) 22 or newer.
 
 ```
 npm install
-npx playwright install chromium
+npx playwright install chromium webkit
 npm test
 ```
 
-`npm test` builds the app into `dist/` and runs whole workouts in a phone-sized browser. `npm run images` redraws the icons and screenshots.
+`npm test` builds the app into `dist/`, runs whole workouts, and checks that every screen fits on six phone setups: Android and iPhone, small and regular, upright and sideways. `npx playwright show-report` then shows the screenshots. The phones are simulated with the Chrome and Safari (WebKit) engines. `npm run images` redraws the icons and screenshots.
 
 Every pull request is checked the same way. When a change is merged into `trunk`, GitHub publishes it. Installed apps update themselves, usually by the second time they are opened.
 
