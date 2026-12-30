@@ -1,0 +1,10 @@
+{
+  // Where the app is published: Cloudflare serves dist/ as plain files at this address and sets up its DNS and certificate.
+  "name": "daily-calisthenics",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" },
+  "routes": [{ "pattern": "dailycalisthenics.app", "custom_domain": true }],
+  // One address only: saved workouts belong to the address they were made at.
+  "workers_dev": false,
+  "preview_urls": false
+}

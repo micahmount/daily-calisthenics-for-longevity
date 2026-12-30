@@ -1,6 +1,7 @@
 name: Check and publish
 
-# Every pull request is checked. Every change that reaches trunk is checked, then published to GitHub Pages.
+# Every pull request is checked. Every change that reaches trunk is checked, then published to dailycalisthenics.app
+# on Cloudflare. The old address on GitHub Pages follows once that works, because it sends people to the new one.
 on:
   pull_request:
   push:
@@ -44,9 +45,44 @@ jobs:
         with:
           path: dist
 
-  publish:
+  cloudflare:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/trunk'
     needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: cloudflare
+      cancel-in-progress: false
+    environment:
+      name: cloudflare
+      url: https://dailycalisthenics.app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm run build
+      - name: Publish to Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::error::Add the repository secret CLOUDFLARE_API_TOKEN."; exit 1; fi
+          CLOUDFLARE_ACCOUNT_ID=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" 'https://api.cloudflare.com/client/v4/zones?name=dailycalisthenics.app' | jq -r '.result[0].account.id // empty')
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "::error::The Cloudflare token can't see dailycalisthenics.app."; exit 1; fi
+          export CLOUDFLARE_ACCOUNT_ID
+          npx --yes wrangler@4.177.0 deploy
+      # The first time, the certificate can take some minutes.
+      - name: Wait until the new address serves this version
+        run: |
+          for i in $(seq 60); do
+            curl -fsS --max-time 10 https://dailycalisthenics.app/sw.js 2>/dev/null | cmp -s - dist/sw.js && exit 0
+            sleep 15
+          done
+          echo "::error::dailycalisthenics.app does not serve this version yet."; exit 1
+
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/trunk'
+    needs: [check, cloudflare]
     runs-on: ubuntu-latest
     permissions:
       pages: write

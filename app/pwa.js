@@ -4,9 +4,12 @@ const $ = id => document.getElementById(id);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 navigator.storage?.persist?.().catch(() => {});
 
+// The first address, which stays up so that workouts saved there can be moved to the new one.
+const moved = location.hostname === 'micahmount.github.io';
+
 // ---------- install ----------
 let ask;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('install').hidden = false; });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('install').hidden = moved; });
 addEventListener('appinstalled', () => { $('install').hidden = true; });
 $('install').onclick = async () => { const e = ask; ask = null; $('install').hidden = true; await e?.prompt(); };
 
@@ -52,4 +55,8 @@ const fromLink = () => {
   $('hello').hidden = !r || !added(r); $('hello').textContent = r && added(r) ? `Added ${added(r)}.` : '';
 };
 fromLink(); addEventListener('hashchange', fromLink);
+
+// ---------- the move: the part after # stays in the browser and is never sent to a server ----------
+$('moved').hidden = !moved; $('movecode').hidden = !('standalone' in navigator);      // only iPhones and iPads have it
+$('movego').onclick = () => window.open('https://dailycalisthenics.app/' + (Log.list().length || Mine.all.length ? '#streak=' + encodeURIComponent(pack()) : ''), '_blank', 'noopener');
 }

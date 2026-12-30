@@ -2,7 +2,7 @@
 
 A free workout app for your phone: follow along with 5, 10 or 15 minutes of bodyweight exercise a day. No equipment, account, ads or tracking.
 
-**Open the app: https://micahmount.github.io/daily-calisthenics-for-longevity/**
+**Open the app: https://dailycalisthenics.app/**
 
 <img src="app/shot-1.png" width="260" alt="Start screen with a choice of 5, 10 or 15 minutes"> <img src="app/shot-2.png" width="260" alt="Workout screen with a moving figure and a large countdown">
 
@@ -46,7 +46,7 @@ npm test
 
 `npm test` builds the app into `dist/`, runs whole workouts, and checks that every screen fits on six phone setups: Android and iPhone, small and regular, upright and sideways. `npx playwright show-report` then shows the screenshots. The phones are simulated with the Chrome and Safari (WebKit) engines. `npm run images` redraws the icons and screenshots.
 
-Every pull request is checked the same way. When a change is merged into `trunk`, GitHub publishes it. Installed apps update themselves, usually by the second time they are opened.
+Every pull request is checked the same way. When a change is merged into `trunk`, GitHub Actions publishes it to Cloudflare, as set in `wrangler.jsonc`, using the repository secret `CLOUDFLARE_API_TOKEN`. The app's first address, on GitHub Pages, gets the same files and offers to move people's saved workouts to the new one. Installed apps update themselves, usually by the second time they are opened.
 
 ## License
 
