@@ -16,16 +16,20 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0   # the version number counts every change on trunk
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
-      # One change on trunk is one version. The 6 carries on from version 11, when check runs were counted too.
-      - run: echo "BUILD=$(( $(git rev-list --count --first-parent HEAD) + 6 ))" >> "$GITHUB_ENV"
+      # People see the version in the app, so a pull request that changes the app must raise it.
+      - if: github.event_name == 'pull_request'
+        run: |
+          git fetch --depth=1 origin trunk
+          old=$(git show FETCH_HEAD:package.json | jq -r '.version // "0"') new=$(jq -r .version package.json)
+          if ! git diff --quiet FETCH_HEAD HEAD -- app && { [ "$old" = "$new" ] || [ "$(printf '%s\n' "$old" "$new" | sort -V | tail -1)" != "$new" ]; }; then
+            echo "::error::Raise the version in package.json: it is $new, and trunk has $old."; exit 1
+          fi
       - run: npm test
       # Screenshots of each screen on each phone, and what went wrong if a test failed.
       - if: ${{ !cancelled() }}

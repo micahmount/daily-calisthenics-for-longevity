@@ -9,4 +9,4 @@
 - No frameworks or runtime dependencies. Playwright is for tests only.
 - After changing the start or workout screen, run `npm run images` to refresh the install screenshots.
 - The short name is `Workout` and the icon is the figure, chosen by the owner over a `DCL` lettering icon. Avoid changing it: Chrome on Android can keep the old icon on phones that already have the app until it is reinstalled.
-- The version number people see is the number of commits on `trunk` plus 6, so merge each release as one squashed commit.
+- The version people see is the one in `package.json`. Raise it in every pull request that changes `app/`: the last number for fixes, the middle one for new features and visible changes, the first one for a rework people must adapt to. Run `npm install` after, so the lock file matches.
