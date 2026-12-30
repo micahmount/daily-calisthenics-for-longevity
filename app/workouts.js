@@ -25,6 +25,6 @@ const stepsOf = workout => workout.blocks.flatMap(b => Array.from({ length: b.ro
   { kind: b.kind, move, sec: b.work, half: !!EXERCISES[move].sides, ...(b.rounds > 1 && { round: `${r + 1} of ${b.rounds}` }) },
   ...(b.rest ? [{ kind: 'rest', sec: b.rest }] : [])])).flat());
 const minutesOf = workout => Math.max(1, Math.round(stepsOf(workout).reduce((a, s) => a + s.sec, 0) / 60));
-const workoutById = id => WORKOUTS.find(w => w.id === id);
+const workoutById = id => [...WORKOUTS, ...Mine.all].find(w => w.id === id);
 // Before the library, finished workouts were saved with only their length.
 const workoutOf = entry => workoutById(entry.workout || { 5: 'core-5', 10: 'legs-10', 15: 'upper-15' }[entry.len]);

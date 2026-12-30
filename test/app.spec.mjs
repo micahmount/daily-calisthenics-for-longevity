@@ -75,6 +75,87 @@ test('the back button pauses a workout started from the library, then leaves it'
   await expect(page.locator('#home')).toBeVisible();
 });
 
+test('people can build, run, change and delete their own workout', async ({ page, open }) => {
+  await open();
+  const name = 'Séance <b>1</b> 💪';
+  await page.tap('[data-t=workouts]'); await page.tap('[data-act=new]');
+  await expect(page.locator('#save')).toBeDisabled();
+  await page.fill('#wname', name);
+  await page.tap('#add-work');
+  await page.tap('[data-n=squat]'); await page.tap('[data-n=plank]'); await page.tap('[data-n=plank]');
+  await expect(page.locator('[data-n=plank] .tally')).toHaveText('×2');
+  await page.tap('#up');
+  await page.tap('#b-out-work-2');
+  await page.tap('#b-down-work-0');                  // plank, squat
+  await page.tap('#b-more-work-rounds'); await page.tap('#b-less-work-work'); await page.tap('#b-less-work-rest');
+  await expect(page.locator('.save .num')).toHaveText('2:00');   // 2 exercises, 25 + 5 seconds, 2 rounds
+  await page.reload();                               // the unsaved workout is still there
+  await page.tap('[data-t=workouts]'); await page.tap('[data-go=edit]');
+  await expect(page.locator('#wname')).toHaveValue(name);
+  await page.tap('#save');
+  await expect(page.locator('#ltop h1')).toHaveText(name);
+  await expect(page.locator('#llist .item b')).toHaveText(['Knee plank', 'Half squat']);
+  const id = await page.getAttribute('#lgo', 'data-id');
+
+  await page.tap('#lgo'); await wait(page, 150);
+  await expect(page.locator('#dsum')).toContainText('4 of 4 moves');
+  await page.tap('#again');
+  await expect(page.locator('#go')).toHaveText('Start 5 minutes');   // the daily turn is not used up
+  await page.reload();
+  await expect(page.locator('#week')).toContainText('1 day streak');
+  expect(await page.evaluate(() => Log.list()[0])).toMatchObject({ workout: id, len: 2 });
+
+  await page.tap('[data-t=workouts]'); await page.tap(`[data-id=${id}]`); await page.tap('[data-act=edit]');
+  await page.fill('#wname', 'Second try'); await page.tap('#save');
+  await expect(page.locator('#ltop h1')).toHaveText('Second try');
+  await page.tap('#up');
+  await expect(page.locator('#llist .item b').first()).toHaveText('Second try');
+  await page.tap(`[data-id=${id}]`);
+  await page.tap('[data-act=delete]'); await page.tap('[data-act=delete]');
+  await expect(page.locator('#llist')).not.toContainText('Second try');
+  await page.reload();
+  await expect(page.locator('#week')).toContainText('1 day streak');
+});
+
+test('copying a daily workout keeps its exercises and times', async ({ page, open }) => {
+  await open();
+  for (const w of library.WORKOUTS) {
+    await page.tap('[data-t=workouts]'); await page.tap(`[data-id=${w.id}]`); await page.tap('[data-act=copy]'); await page.tap('#save');
+    const same = await page.evaluate(id => JSON.stringify(stepsOf(Mine.all.at(-1))) === JSON.stringify(stepsOf(workoutById(id))), w.id);
+    expect(same, w.name).toBe(true);
+    await page.clock.fastForward(1000);              // ids come from the time
+  }
+});
+
+test('an unsaved workout is never lost without a second tap', async ({ page, open }) => {
+  await open();
+  await page.tap('[data-t=workouts]'); await page.tap('[data-act=new]'); await page.fill('#wname', 'Half done'); await page.tap('#up');
+  await expect(page.locator('[data-act=new]')).toHaveCount(0);
+  await page.tap('[data-id=core-5]'); await page.tap('[data-act=copy]');
+  await expect(page.locator('[data-act=copy]')).toContainText('Tap again');
+  await page.tap('#up'); await page.tap('[data-go=edit]');
+  await expect(page.locator('#wname')).toHaveValue('Half done');
+  await page.tap('#up'); await page.tap('[data-act=discard]'); await page.tap('[data-act=discard]');
+  await expect(page.locator('[data-act=new]')).toBeVisible();
+});
+
+test('own workouts move over in the backup code, and damaged ones are left out', async ({ page, open }) => {
+  await open();
+  await page.evaluate(() => { Mine.save({ id: 'my-1', name: 'Séance 💪', blocks: [{ kind: 'work', rounds: 2, work: 40, rest: 0, exercises: ['squat'] }] }); });
+  await page.tap('summary'); await page.tap('#bcopy');
+  await expect(page.locator('#bcode')).not.toHaveValue('');
+  const code = await page.inputValue('#bcode');
+  await page.evaluate(() => localStorage.clear()); await page.reload();
+  await page.tap('summary'); await page.fill('#bcode', code); await page.tap('#badd');
+  await expect(page.locator('#bmsg')).toHaveText('Added 1 you built.');
+  await page.reload();
+  expect(await page.evaluate(() => Mine.all.map(w => w.name))).toEqual(['Séance 💪']);
+  const bad = { mine: [null, { id: 'my-2' }, { id: 'core-5', name: 'x', blocks: [{ kind: 'work', exercises: ['squat'] }] }, { id: 'my-3', blocks: [{ kind: 'work', work: 1e9, exercises: ['constructor', 'plank'] }] }] };
+  await page.tap('summary'); await page.fill('#bcode', Buffer.from(JSON.stringify(bad)).toString('base64')); await page.tap('#badd');
+  await expect(page.locator('#bmsg')).toHaveText('Added 1 you built.');
+  expect(await page.evaluate(() => Mine.all.at(-1))).toEqual({ id: 'my-3', name: 'My workout', blocks: [{ kind: 'work', rounds: 1, work: 180, rest: 0, exercises: ['plank'] }] });
+});
+
 test('pause holds the clock, and a mostly skipped workout does not count', async ({ page, open }) => {
   await open();
   await page.tap('#go'); await page.tap('#pause');
