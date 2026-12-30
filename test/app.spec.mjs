@@ -286,6 +286,105 @@ test('a damaged profile keeps only what makes sense', async ({ page, open }) => 
   expect(await clean({ name: ' a ', gear: ['bar', 'nope'], more: 1 })).toEqual({ name: 'a', gear: ['bar'] });
 });
 
+test('every combination of level, goal and body part leaves a workout without the parts named', () => {
+  const { EXERCISES, WORKOUTS, Fit, Profile, stepsOf, minutesOf } = library, parts = Fit.PARTS.map(p => p[1]);
+  for (const [id, e] of Object.entries(EXERCISES)) {
+    expect(e.uses?.length, `${id} needs uses`).toBeGreaterThan(0);
+    for (const p of e.uses) expect(parts, id).toContain(p);
+    for (const x of e.swap) expect(EXERCISES[x] && x !== id, `${id} swaps for ${x}`).toBeTruthy();
+  }
+  expect(Object.keys(Fit.LEVEL)).toEqual(Object.keys(Profile.LEVELS));
+  expect(Object.keys(Fit.GOAL)).toEqual(Object.keys(Profile.GOALS));
+  const wrong = [];                                  // collected, because an expect for each of the thousands of steps takes minutes
+  for (const w of WORKOUTS) {
+    expect(JSON.stringify(stepsOf(Fit.workout(w, {})))).toBe(JSON.stringify(stepsOf(w)));   // an empty profile changes nothing
+    for (const level of [undefined, ...Object.keys(Fit.LEVEL)]) for (const goal of [undefined, ...Object.keys(Fit.GOAL)]) for (const a of ['', ...parts]) for (const b of ['', ...parts]) {
+      const now = Fit.workout(w, { level, goal, avoid: `${a}, ${b}` }), steps = stepsOf(now), at = `${w.id} ${level} ${goal} ${a} ${b}`;
+      if (steps.some(s => !(s.sec > 0))) wrong.push(`${at}: a step without time`);
+      if (!now.stuck && steps.some(s => s.move && EXERCISES[s.move].uses.some(p => p === a || p === b))) wrong.push(`${at}: uses a part to avoid`);
+      if (a === b && (now.stuck || minutesOf(now) !== minutesOf(w))) wrong.push(`${at}: one body part empties or shortens the workout`);
+    }
+  }
+  expect(wrong.slice(0, 20)).toEqual([]);
+  expect(Fit.workout(WORKOUTS[0], { avoid: parts.join() }).stuck).toBe(true);
+});
+
+test('the text about injuries is read with care', () => {
+  const out = t => Object.keys(library.Fit.out(t)).sort();
+  expect(out('push-ups')).toEqual(['pike', 'pushUp', 'wallPush']);
+  expect(out('No pushups!')).toEqual(out('press ups'));
+  expect(out('side planks')).toEqual(['sidePlank']);
+  expect(out('High knees')).toEqual(['highKnees']);  // the move, not the body part
+  expect(out('Calf raises')).toEqual(['calf']);
+  for (const t of ['Left knee', 'ACL surgery', 'no squats, knee pain']) expect(out(t), t).toEqual(expect.arrayContaining(['squat', 'lunge', 'highKnees']));
+  for (const t of ['', undefined, 'None', 'No injuries', 'no knee problems', 'Getting back into it', 'Handstand', 'constructor']) expect(out(t), String(t)).toEqual([]);
+});
+
+test('the profile changes the daily workouts, and each change can be undone', async ({ page, open }) => {
+  await open();
+  await expect(page.locator('#fitbox')).toBeHidden();
+  await page.tap('#profile');
+  await page.fill('#avoid', 'Left knee');
+  await expect(page.locator('#outs')).toContainText('squat');
+  await page.tap('#me-level-active'); await page.tap('#me-goal-strong');
+  await expect(page.locator('#llist')).toContainText(await page.evaluate(() => Fit.LEVEL.active));
+  await page.tap('#up'); await page.tap('#pick-legs-10');
+  const names = () => page.locator('#moves .row b').allTextContents();
+  expect(await names()).toEqual(expect.arrayContaining(['Dead bug', 'Calf raise', 'Glute bridge']));
+  expect(await names()).not.toContain('Squat');
+  await expect(page.locator('#fit')).toContainText('swapped');
+  await expect(page.locator('#go')).toHaveText('Start 10 minutes');
+
+  await page.tap('[data-keep=squat]');               // one move put back, the others stay swapped
+  expect(await names()).toContain('Squat'); expect(await names()).not.toContain('Reverse lunge');
+  await expect(page.locator('[data-keep=squat]')).toContainText('You put this back');
+  await page.reload(); await page.tap('#pick-legs-10');
+  expect(await names()).toContain('Squat');
+  await page.tap('[data-keep=squat]');
+  expect(await names()).not.toContain('Squat');
+  await page.tap('[data-keep=squat]');
+  await page.tap('#profile'); await page.fill('#avoid', 'Both knees'); await page.tap('#up');
+  expect(await names(), 'a new injury is not ignored').not.toContain('Squat');
+
+  await page.locator('#fitted').uncheck();
+  await page.tap('#profile'); await expect(page.locator('#ltop')).toContainText('switched off'); await page.tap('#up'); await page.tap('#pick-legs-10');
+  expect(await names()).toEqual(expect.arrayContaining(['Half squat', 'Short reverse lunge']));
+  await expect(page.locator('.swap')).toHaveCount(0);
+  await page.locator('#fitted').check();
+  expect(await names()).not.toContain('Half squat');
+
+  const plan = await page.evaluate(() => stepsOf(Fit.workout(workoutById('legs-10'))).filter(s => s.move).map(s => s.move));
+  await page.tap('#go'); await page.tap('#pause');
+  const run = []; while (await page.isVisible('#run')) { run.push(await page.textContent('#name')); await page.tap('#skip'); }
+  expect(run.join()).not.toMatch(/squat|lunge/i);
+  expect(new Set(run).size).toBe(new Set(plan).size);
+});
+
+test("the profile's level is a starting point, and people's own choices win", async ({ page, open }) => {
+  await open();
+  await page.tap('#all'); await page.tap('#all');    // standard and back, which saves the easier version for each move
+  await page.tap('#profile'); await page.tap('#me-level-active'); await page.tap('#up');
+  await expect(page.locator('#moves')).toContainText('Forearm plank');
+  await page.tap('[data-e=plank]');
+  await expect(page.locator('#moves')).toContainText('Knee plank');
+  await page.reload();
+  await expect(page.locator('#moves')).toContainText('Knee plank');
+  await page.tap('#profile'); await page.tap('#me-level-fresh'); await page.tap('#up');
+  await expect(page.locator('#moves')).toContainText('25 seconds');
+  await expect(page.locator('#go')).toHaveText('Start 5 minutes');
+});
+
+test("people's own workouts keep their moves, whatever the profile says", async ({ page, open }) => {
+  await open();
+  await page.evaluate(() => { Mine.save({ id: 'my-1', name: 'Mine', blocks: [{ kind: 'work', rounds: 1, work: 40, rest: 10, exercises: ['squat'] }] }); Profile.save({ avoid: 'knee', level: 'fresh', goal: 'weight' }); });
+  await page.tap('[data-t=workouts]'); await page.tap('[data-id=my-1]');
+  await expect(page.locator('#llist')).toContainText('Half squat'); await expect(page.locator('#llist')).toContainText('40 seconds each');
+  // Copying a daily workout copies what is on the screen.
+  await page.tap('#up'); await page.tap('[data-id=legs-10]'); await expect(page.locator('#llist')).not.toContainText('squat');
+  await page.tap('[data-act=copy]'); await page.tap('#save');
+  await expect(page.locator('#llist')).not.toContainText('squat');
+});
+
 test('people can join the interest list for Pro and leave it again', async ({ page, open, server }) => {
   await open();
   const sent = []; page.on('request', r => { if (r.method() !== 'GET') sent.push(r.postDataJSON()); });

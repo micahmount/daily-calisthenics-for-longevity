@@ -12,6 +12,7 @@ A free workout app for your phone: follow along with 5, 10 or 15 minutes of body
 - Most of the main moves have an easier and a standard version, and the app suggests when to step up.
 - A library of exercises with instructions, and a library of workouts built from them.
 - Build your own workouts: pick the exercises, times, rests and rounds.
+- Tell it your level, goal and injuries if you like, and the daily workouts change to fit. You can undo any of it.
 - A daily streak keeps count of finished workouts.
 - It works with no connection once you have opened it.
 
@@ -39,6 +40,7 @@ Ideas and fixes are welcome as [issues](https://github.com/micahmount/daily-cali
 | `app.js` | The timer and screens |
 | `log.js` | Finished workouts and the streak |
 | `profile.js` | What people choose to say about themselves, kept on their phone |
+| `fit.js` | Fits the daily workouts to the profile |
 | `pro.js` | What the Pro screen says about the planned Pro version, and joining its interest list |
 | `pwa.js`, `sw.js` | Installing, working offline and backup codes |
 

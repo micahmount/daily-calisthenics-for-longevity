@@ -83,6 +83,22 @@ test('the library screens fit', async ({ page, open }, info) => {
   expect(wrong).toEqual({});
 });
 
+test('workouts fitted to a profile fit the screen', async ({ page, open }, info) => {
+  await open();
+  await page.tap('#profile'); await page.tap('#me-level-fresh'); await page.tap('#me-goal-weight'); await page.tap('#me-gear-bar'); await page.fill('#avoid', 'Left knee, push-ups');
+  expect(await problems(page), 'profile').toEqual([]);
+  await page.locator('#me-goal-weight').scrollIntoViewIfNeeded(); await shot(page, info, 'profile, goal');
+  await page.locator('#outs').evaluate(e => e.scrollIntoView({ block: 'center' })); await shot(page, info, 'profile, avoid');
+  await page.tap('#up');
+  for (const w of library.WORKOUTS) {
+    await page.tap('#pick-' + w.id); expect(await problems(page), w.name).toEqual([]);
+    if (w.id === 'legs-10') { await shot(page, info, 'fitted'); await page.locator('.swap').first().scrollIntoViewIfNeeded(); await shot(page, info, 'fitted, moves'); }
+  }
+  await page.tap('[data-keep]'); expect(await problems(page), 'put back').toEqual([]);
+  await page.evaluate(() => Profile.save({ avoid: 'knee, back, shoulder, hip, ankle, wrist' })); await page.reload();
+  await expect(page.locator('#fit')).toContainText('none were swapped'); expect(await problems(page), 'nothing left').toEqual([]);
+});
+
 test('the profile, Pro and interest list screens fit', async ({ page, open }, info) => {
   await open();
   await page.tap('#profile');

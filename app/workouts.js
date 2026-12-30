@@ -21,8 +21,8 @@ const WORKOUTS = [
 ];
 
 // The steps the timer runs, one after the other.
-const stepsOf = workout => workout.blocks.flatMap(b => Array.from({ length: b.rounds || 1 }, (_, r) => b.exercises.flatMap(move => [
-  { kind: b.kind, move, sec: b.work, half: !!EXERCISES[move].sides, ...(b.rounds > 1 && { round: `${r + 1} of ${b.rounds}` }) },
+const stepsOf = workout => workout.blocks.flatMap(b => Array.from({ length: b.rounds || 1 }, (_, r) => b.exercises.flatMap((move, k) => [
+  { kind: b.kind, move, sec: b.work, half: !!EXERCISES[move].sides, ...(b.rounds > 1 && { round: `${r + 1} of ${b.rounds}` }), ...(b.was?.[k] && { was: b.was[k] }) },
   ...(b.rest ? [{ kind: 'rest', sec: b.rest }] : [])])).flat());
 const minutesOf = workout => Math.max(1, Math.round(stepsOf(workout).reduce((a, s) => a + s.sec, 0) / 60));
 const workoutById = id => [...WORKOUTS, ...Mine.all].find(w => w.id === id);
