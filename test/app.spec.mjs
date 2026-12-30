@@ -31,6 +31,11 @@ test('the install details point to files that exist', () => {
   for (const { src } of [...m.icons, ...m.screenshots]) expect(existsSync(dist + src), src).toBe(true);
 });
 
+test('Cloudflare is told not to add its visitor-counting script, and phones are not asked to fetch that instruction', () => {
+  expect(readFileSync(dist + '_headers', 'utf8')).toMatch(/^\/\*\n  Cache-Control: .*no-transform$/m);
+  expect(readFileSync(dist + 'sw.js', 'utf8')).not.toContain('_headers');      // it isn't served, and one missing file stops the offline copy
+});
+
 for (const w of library.WORKOUTS) test(`${w.name} runs to the end and is saved`, async ({ page, open }) => {
   const len = library.minutesOf(w);
   await open();

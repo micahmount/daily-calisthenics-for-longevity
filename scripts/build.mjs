@@ -17,8 +17,8 @@ rmSync(dist, { recursive: true, force: true });
 cpSync(app, dist, { recursive: true });
 fill('index.html', { __APP_VERSION__: JSON.parse(readFileSync(root + 'package.json', 'utf8')).version });
 
-// The page itself is './'. Install screenshots and the font license are published but not kept offline.
-const files = readdirSync(dist).filter(f => !/^(index\.html|sw\.js|shot-.*|.*\.txt)$/.test(f)).sort();
+// The page itself is './'. _headers is only for Cloudflare, which doesn't serve it. Install screenshots and the font license are published but not kept offline.
+const files = readdirSync(dist).filter(f => !/^(_headers|index\.html|sw\.js|shot-.*|.*\.txt)$/.test(f)).sort();
 const hash = createHash('sha256');
 for (const f of ['index.html', ...files]) hash.update(f).update(readFileSync(dist + f));
 fill('sw.js', { __VERSION__: hash.digest('hex').slice(0, 10), __FILES__: JSON.stringify(['./', ...files]) });
