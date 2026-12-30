@@ -37,7 +37,7 @@ svg.fig{display:block;width:100%;height:100%}
 .top,.list>div{max-width:760px;margin:auto;padding-inline:max(16px,4vw,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}
 .top{padding-block:calc(20px + env(safe-area-inset-top,0px)) 24px}
 h1{font-size:clamp(34px,8vw,48px)}
-.top .fig{height:clamp(120px,24vh,210px)}
+.top .fig{height:clamp(120px,24vh,210px)}.top #hero{height:clamp(84px,17vh,150px);margin-block:14px 6px}
 .pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-block:8px 12px}
 .pick button{display:grid;place-content:center;justify-items:center;padding:10px 4px 12px;font-weight:600}
 .pick .num{font-size:60px;line-height:.9}
@@ -63,7 +63,7 @@ a{color:inherit}.note{margin:20px 0 0;max-width:65ch}
 .week .now{border-color:var(--ink)}.week .on{background:var(--ink);color:var(--on)}
 .week svg{width:18px}.week path{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 #moved{margin:10px 0 16px;padding:14px;background:var(--panel);border-radius:12px}#moved p{margin:0}#movego{width:100%;margin-top:12px}#moved #movecode{margin-top:12px}
-#tagline{display:flex;align-items:flex-end;gap:10px;margin:6px 0 0;font-weight:600;font-size:18px;line-height:1.2}#stick{width:72px;height:26px;margin-bottom:3px}.title{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}#profile{flex:none;display:grid;justify-items:center;gap:3px;border:0;padding:0 4px;font-size:13px;margin:-4px -4px 0 0}#profile svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#tagline{margin:6px 0 0;font-weight:600;font-size:18px;line-height:1.2}.title{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}#profile{flex:none;display:grid;justify-items:center;gap:3px;border:0;padding:0 4px;font-size:13px;margin:-4px -4px 0 0}#profile svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #install{width:100%;margin-top:10px}#hello{margin:10px 0 0;font-weight:600}
 details{margin-top:20px;border-top:1px solid var(--line)}summary{font-weight:600;min-height:48px;display:flex;align-items:center;cursor:pointer}
 textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:inherit;background:none;border:2px solid var(--ink);border-radius:12px;padding:10px;margin:4px 0 10px}
@@ -141,9 +141,9 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
 <body>
 <main id="home">
  <div class="top">
-  <div class="title"><div><h1>Daily Calisthenics</h1><p id="tagline">Stick with it<svg class="fig" id="stick" viewBox="52 82 116 42" aria-hidden="true"></svg></p></div>
+  <div class="title"><div><h1>Daily Calisthenics</h1><p id="tagline">Stick with it</p></div>
    <button id="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-4 3.6-6 7.5-6s6.9 2 7.5 6"/></svg>Profile</button></div>
-  <svg class="fig" id="hero" viewBox="0 0 200 130" role="img" aria-label="A figure doing an exercise"></svg>
+  <svg class="fig" id="hero" viewBox="4 74 192 54" role="img" aria-label="A stick figure holding a plank"></svg>
   <div id="moved" hidden>
    <p><b>This app has moved to dailycalisthenics.app.</b> Take your workouts with you, install the app from there, then delete this one.</p>
    <button class="solid" id="movego">Move my workouts</button>

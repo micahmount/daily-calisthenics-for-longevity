@@ -34,6 +34,8 @@ function draw(svg, id, t) {
   if (A.circle) { h1 = reach(t * 2 * Math.PI); h2 = reach(t * 2 * Math.PI + Math.PI); }
   if (A.sweep) { const a = mix(A.sweep, B.sweep, t) * Math.PI / 180; h1 = reach(-a); h2 = reach(a); }
   const bow = mix(A.arch || 0, (B || A).arch || 0, t), f1 = m('f1'), f2 = m('f2');
+  // A.front is half the width of the shoulders of a figure that faces you. From the side both arms start at one point.
+  const beside = (p, k) => [p[0] + (A.front || 0) * k, p[1]], far = A.top || A.front ? '' : 'far';
   const toe = (f, c) => A.toe ? `<line class="${c}" stroke-width="7" x1="${f[0]}" y1="${f[1]}" x2="${f[0] + 10}" y2="120"/>` : '';
   const limb = (from, to, l, s, w, c) => {
     const [j, e] = joint(from, to, l, s);
@@ -41,10 +43,11 @@ function draw(svg, id, t) {
   };
   svg.innerHTML =
     (A.top ? '' : `<line x1="8" x2="192" y1="124" y2="124" stroke-width="2"/>`) + (A.wall ? `<line x1="${A.wall}" x2="${A.wall}" y1="10" y2="124" stroke-width="3"/>` : '') +
-    limb(sh, h2, ARM, E[1], 7, A.top ? '' : 'far') + limb(hip, f2, LEG, K[1], 9, A.top ? '' : 'far') + toe(f2, 'far') +
+    limb(beside(sh, -1), h2, ARM, E[1], 7, far) + limb(beside(hip, -.5), f2, LEG, K[1], 9, far) + toe(f2, 'far') +
     `<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="13" d="M${sh} Q${(sh[0] + hip[0]) / 2} ${(sh[1] + hip[1]) / 2 + bow} ${hip}"/>` +
     `<circle cx="${head[0]}" cy="${head[1]}" r="8.5" fill="currentColor"/>` +
-    limb(hip, f1, LEG, K[0], 9, '') + toe(f1, '') + limb(sh, h1, ARM, E[0], 7, '');
+    (A.front ? `<polyline stroke-width="9" points="${beside(sh, -1)} ${beside(sh, 1)}"/>` : '') +
+    limb(beside(hip, .5), f1, LEG, K[0], 9, '') + toe(f1, '') + limb(beside(sh, 1), h1, ARM, E[0], 7, '');
 }
 const swing = now => calm.matches ? 1 : (1 - Math.cos(now / 1000 * Math.PI * .8)) / 2;
 
@@ -476,7 +479,6 @@ requestAnimationFrame(function frame(now) {
   requestAnimationFrame(frame);
 });
 
-draw($('stick'), 'plank', 0); $('stick').querySelector('line').remove();   // the first line is the floor
 Log.load(); renderHome();
 Log.on = () => { if (state === 'home') renderHome(); else if (state === 'done') week($('dweek')); };
 }
