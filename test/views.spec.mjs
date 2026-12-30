@@ -6,12 +6,12 @@ const problems = (page, fixed = []) => page.evaluate(fixed => {
   const out = [], W = innerWidth, H = innerHeight, box = e => e.getBoundingClientRect();
   const seen = e => e.checkVisibility({ visibilityProperty: true }) && box(e).height > 0;
   if (document.documentElement.scrollWidth > W) out.push(`scrolls sideways: ${document.documentElement.scrollWidth} wide on ${W}`);
-  for (const e of document.querySelectorAll('button, summary, input[type=checkbox]')) {
+  for (const e of document.querySelectorAll('button, summary, input')) {
     if (!seen(e)) continue;
-    const r = box(e.closest('label') || e), name = e.id || e.textContent;
+    const r = box(e.closest('label') || e), name = e.id || e.textContent || e.ariaLabel;
     if (r.height < 43.5) out.push(`${name} is only ${r.height.toFixed()} high, hard to tap`);
     if (r.left < 0 || r.right > W + .5) out.push(`${name} is cut off at the side`);
-    if (e.scrollWidth > e.clientWidth + 1) out.push(`${name} has text wider than the button`);
+    if (!e.matches('input') && e.scrollWidth > e.clientWidth + 1) out.push(`${name} has text wider than the button`);
   }
   const parts = fixed.map(s => [s, document.querySelector(s)]).filter(([, e]) => seen(e)).map(([s, e]) => {
     const range = document.createRange(); range.selectNodeContents(e);
@@ -82,4 +82,23 @@ test('the library screens fit', async ({ page, open }, info) => {
   const last = await page.locator('#llist .item').last().boundingBox(), tabs = await page.locator('#tabs').boundingBox();
   expect(last.y + last.height).toBeLessThanOrEqual(tabs.y);
   expect(wrong).toEqual({});
+});
+
+test('the workout builder fits', async ({ page, open }, info) => {
+  await open();
+  await page.tap('[data-t=workouts]'); await page.tap('[data-id=upper-15]'); await page.tap('[data-act=copy]');
+  await page.fill('#wname', 'A name that is quite long, forty letters');
+  expect(await problems(page), 'the builder').toEqual([]);
+  await shot(page, info, 'builder');
+  await page.locator('#b-more-work-rounds').scrollIntoViewIfNeeded();
+  await shot(page, info, 'builder, times');
+  await page.tap('#add-work');
+  await page.tap('[data-n=highKnees]');
+  expect(await problems(page), 'adding exercises').toEqual([]);
+  await shot(page, info, 'adding exercises');
+  await page.tap('#up'); await page.tap('#save');
+  expect(await problems(page), 'the saved workout').toEqual([]);
+  await page.tap('[data-act=edit]'); await page.tap('#up'); await page.tap('#up');
+  expect(await problems(page), 'the list with an unsaved workout').toEqual([]);
+  await shot(page, info, 'own workouts');
 });

@@ -10,6 +10,7 @@ const store = {
 const S = Object.assign({ sound: true, voice: true, std: {} }, store.get());
 const isEasy = id => !!EXERCISES[id].easy && !S.std[id];
 const daily = WORKOUTS.filter(w => w.daily);
+Mine.load();
 let W = workoutById(S.workout) || daily[0];         // the workout that is picked or running
 const pick = w => { W = w; S.workout = w.id; };
 
@@ -265,29 +266,77 @@ const item = (go, id, p, name, text, end = '') => `<button class="item" data-go=
 const minutes = w => `<i class="num">${minutesOf(w)}<small>min</small></i>`;
 const works = e => e.muscles.map((m, k) => k ? m[0].toLowerCase() + m.slice(1) : m).join(', ');
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const about = w => w.about || count(w.blocks.reduce((a, b) => a + b.exercises.length, 0), 'exercise') + ', ' + count(Math.max(...w.blocks.map(b => b.rounds || 1)), 'round');
+const listed = w => item('workout', w.id, '', w.name, about(w), minutes(w));
+const chips = () => `<div class="chips" role="group" aria-label="Show">${['All', ...FOCUS].map(f => `<button data-f="${f}" aria-pressed="${f === (focusOn || 'All')}">${f}</button>`).join('')}</div>`;
+const byFocus = row => FOCUS.filter(f => !focusOn || f === focusOn).map(f => `<h2>${f}</h2>` + Object.entries(EXERCISES).filter(([, e]) => e.focus === f).map(row).join('')).join('');
+const isMine = id => Mine.all.some(w => w.id === id);
+
+// ---------- the workout builder ----------
+// S.draft is the workout being built. It is kept until saved or discarded, so leaving the screen loses nothing.
+const part = kind => S.draft.blocks.find(b => b.kind === kind);
+const newDraft = from => ({ id: 'my-' + Date.now(), name: from ? `My ${from.name.toLowerCase()}`.slice(0, 40) : '',
+  blocks: Object.keys(KINDS).map(kind => ({ kind, rounds: 1, work: 30, rest: kind === 'work' ? 10 : 0, exercises: [], ...structuredClone(from?.blocks.find(b => b.kind === kind)) })) });
+const editDraft = w => ({ ...newDraft(w), id: w.id, name: w.name });
+const drafted = () => ({ ...S.draft, blocks: S.draft.blocks.filter(b => b.exercises.length) });
+const ICON = { up: 'M4 12l6-6 6 6', down: 'M4 8l6 6 6-6', out: 'M5 5l10 10M15 5L5 15' };
+const partBtn = (act, kind, n, label, off) => `<button id="b-${act}-${kind}-${n}" data-act="${act}" data-kind="${kind}" data-n="${n}" aria-label="${esc(label)}"${off ? ' disabled' : ''}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${ICON[act]}"/></svg></button>`;
+const stepper = (kind, k, label, text) => {
+  const v = part(kind)[k], [lo, hi] = LIMITS[k], btn = (act, sign, off) => `<button id="b-${act}-${kind}-${k}" data-act="${act}" data-kind="${kind}" data-n="${k}" aria-label="${label}: ${act}"${off ? ' disabled' : ''}>${sign}</button>`;
+  return `<div class="step"><span>${label}</span>${btn('less', '−', v <= lo)}<output>${text(v)}</output>${btn('more', '+', v >= hi)}</div>`;
+};
+const secs = v => v ? `${v} sec` : 'None';
+function change(b) {                                 // a tap on one of the builder's buttons
+  const { act, kind, n } = b.dataset, p = part(kind), list = p?.exercises;
+  if (act === 'less' || act === 'more') { const [lo, hi, by] = LIMITS[n]; p[n] = Math.min(hi, Math.max(lo, p[n] + (act === 'more' ? by : -by))); }
+  if (act === 'out') list.splice(+n, 1);
+  if (act === 'up' || act === 'down') { const to = +n + (act === 'up' ? -1 : 1); [list[n], list[to]] = [list[to], list[n]]; }
+  if (act === 'put' && list.length < 20) list.push(n);
+  store.set(); renderLib();
+  // keep the focus on the same exercise when it moves
+  const at = act === 'up' ? +n - 1 : act === 'down' ? +n + 1 : n, back = [$(`b-${act}-${kind}-${at}`), $(b.id), $(`b-${act === 'up' ? 'down' : 'up'}-${kind}-${at}`), $('ltop').querySelector('h1')].find(x => x && !x.disabled);
+  back.focus({ preventScroll: true });
+}
 const screens = {
-  workouts: () => [`<h1>Workouts</h1><p>Each workout is a set of exercises in a set order.</p>`,
-    WORKOUTS.map(w => item('workout', w.id, '', w.name, w.about, minutes(w))).join('')],
+  workouts: () => [`<h1>Workouts</h1><p>Pick one to start, or put together your own.</p>${S.draft ? '' : '<div class="acts"><button class="solid" data-act="new">Build a workout</button></div>'}`,
+    (S.draft ? `<h2>Not saved yet</h2><div class="acts"><button data-go="edit" data-id="">Continue ${esc(S.draft.name || 'your workout')}</button><button data-act="discard">Discard it</button></div>` : '') +
+    (Mine.all.length ? `<h2>Yours</h2>${Mine.all.map(listed).join('')}` : '') + (S.draft || Mine.all.length ? '<h2>Daily</h2>' : '') + WORKOUTS.map(listed).join('')],
   workout(id) {
-    const w = workoutById(id), kinds = { warm: 'Warm-up', work: 'Workout', cool: 'Cool-down' };
-    return [`<h1>${esc(w.name)}</h1><p>${esc(w.about)}</p><button class="solid" id="lgo" data-id="${id}">Start ${minutesOf(w)} minutes</button>`,
-      w.blocks.map(b => `<h2>${kinds[b.kind]}</h2><p class="how">${[b.rounds > 1 && count(b.rounds, 'round'), `${b.work} seconds each`, b.rest && `${b.rest} seconds rest`].filter(Boolean).join(', ')}</p>` +
+    const w = workoutById(id);
+    return [`<h1>${esc(w.name)}</h1><p>${esc(about(w))}</p><button class="solid" id="lgo" data-id="${id}">Start ${count(minutesOf(w), 'minute')}</button>
+      <div class="acts">${isMine(id) ? '<button data-act="edit">Change it</button><button data-act="delete">Delete it</button>' : '<button data-act="copy">Copy and change it</button>'}</div>`,
+      w.blocks.map(b => `<h2>${KINDS[b.kind]}</h2><p class="how">${[b.rounds > 1 && count(b.rounds, 'round'), `${b.work} seconds each`, b.rest && `${b.rest} seconds rest`].filter(Boolean).join(', ')}</p>` +
         b.exercises.map(e => { const m = show({ move: e }); return item('exercise', e, m.pose, m.name, works(EXERCISES[e])); }).join('')).join('')];
   },
-  exercises: () => [`<h1>Exercises</h1><div class="chips" role="group" aria-label="Show">${['All', ...FOCUS].map(f => `<button data-f="${f}" aria-pressed="${f === (focusOn || 'All')}">${f}</button>`).join('')}</div>`,
-    FOCUS.filter(f => !focusOn || f === focusOn).map(f => `<h2>${f}</h2>` + Object.entries(EXERCISES).filter(([, e]) => e.focus === f).map(([id, e]) => item('exercise', id, e.pose, e.name, works(e))).join('')).join('')],
+  exercises: () => [`<h1>Exercises</h1>${chips()}`, byFocus(([id, e]) => item('exercise', id, e.pose, e.name, works(e)))],
+  edit() {
+    const w = drafted(), sec = stepsOf(w).reduce((a, s) => a + s.sec, 0), long = sec > 180 * 60;
+    return [`<h1>${isMine(w.id) ? 'Change your workout' : 'Build a workout'}</h1><label class="field">Name<input id="wname" maxlength="40" autocomplete="off" placeholder="My workout" value="${esc(S.draft.name)}"></label>
+      <div class="save"><p>${long ? 'Keep it under 3 hours' : 'Total time'}<b class="num">${clock(sec)}</b></p><button class="solid" id="save" data-act="save"${sec && !long ? '' : ' disabled'}>Save</button></div>`,
+      Object.entries(KINDS).map(([kind, title]) => {
+        const list = part(kind).exercises;
+        return `<h2>${title}</h2>` + list.map((e, n) => { const m = show({ move: e }); return `<div class="part">${fig(m.pose)}<b>${esc(m.name)}</b><div>${partBtn('up', kind, n, `Move ${m.name} up`, !n)}${partBtn('down', kind, n, `Move ${m.name} down`, n === list.length - 1)}${partBtn('out', kind, n, `Remove ${m.name}`)}</div></div>`; }).join('') +
+          `<button class="add" id="add-${kind}" data-go="choose" data-id="${kind}">Add exercises</button>` +
+          (list.length ? stepper(kind, 'work', 'Each exercise', secs) + stepper(kind, 'rest', 'Rest after each', secs) + stepper(kind, 'rounds', 'Rounds', v => v) : '');
+      }).join('')];
+  },
+  choose(kind) {
+    const list = part(kind).exercises;
+    return [`<h1>Add to ${KINDS[kind].toLowerCase()}</h1><p>${list.length >= 20 ? 'That is the most one part can hold.' : 'Tap an exercise to add it. Tap again to add it twice.'}</p>${chips()}`,
+      byFocus(([id, e]) => { const n = list.filter(x => x === id).length; return `<button class="item pickable" id="b-put-${kind}-${id}" data-act="put" data-kind="${kind}" data-n="${id}">${fig(e.pose)}<span><b>${esc(e.name)}</b><small>${esc(works(e))}</small></span><span class="tally">${n ? `×${n}` : '+'}</span></button>`; })];
+  },
   exercise(id) {
-    const e = EXERCISES[id], m = show({ move: id }), used = WORKOUTS.filter(w => w.blocks.some(b => b.exercises.includes(id)));
+    const e = EXERCISES[id], m = show({ move: id }), used = [...WORKOUTS, ...Mine.all].filter(w => w.blocks.some(b => b.exercises.includes(id)));
     return [`<h1>${esc(m.name)}</h1>${fig(m.pose, ' id="lfig"')}` + (e.easy ? `<div class="two level" role="group" aria-label="Version used in your workouts"><button data-std="" aria-pressed="${isEasy(id)}">Easier</button><button data-std="1" aria-pressed="${!isEasy(id)}">Standard</button></div><p>${isEasy(id) ? `This is the easier version of: ${esc(e.name)}. ` : ''}Your workouts use the version you pick here.</p>` : ''),
       `<h2>How to do it</h2><ol>${m.how.map(t => `<li>${esc(t)}</li>`).join('')}</ol><h2>Works</h2><p>${esc(works(e))}</p>` +
-      (used.length ? `<h2>In these workouts</h2>` + used.map(w => item('workout', w.id, '', w.name, w.about, minutes(w))).join('') : '')];
+      (used.length ? `<h2>In these workouts</h2>` + used.map(listed).join('') : '')];
   }
 };
 function renderLib() {
-  const { go, id } = trail[trail.length - 1], [top, list] = screens[go](id), from = trail[trail.length - 2];
-  $('ltop').innerHTML = (from ? `<button id="up">Back to ${from.go}</button>` : '') + top;
+  const here = trail[trail.length - 1], { go, id } = here, [top, list] = screens[go](id), from = trail[trail.length - 2];
+  $('ltop').innerHTML = (from ? `<button id="up">${here.go === 'choose' ? 'Done' : `Back to ${from.go}`}</button>` : '') + top;
   $('llist').innerHTML = list;
-  for (const v of $('lib').querySelectorAll('svg')) draw(v, v.dataset.p, 1);
+  for (const v of $('lib').querySelectorAll('svg[data-p]')) draw(v, v.dataset.p, 1);
 }
 function openLib(go, id) {
   if (trail.length) trail[trail.length - 1].at = scrollY;
@@ -296,14 +345,36 @@ function openLib(go, id) {
 }
 $('tabs').onclick = e => {
   const t = e.target.closest('button')?.dataset.t; if (!t) return;
-  trail = []; if (t === 'home') return home();
+  trail = []; focusOn = ''; if (t === 'home') return home();
   tab(t); openLib(t);
 };
+function act(b, here) {
+  const w = workoutById(here.id), a = b.dataset.act;
+  if ((a === 'copy' || a === 'edit') && S.draft && S.draft.id !== w.id && !b.dataset.sure) {
+    b.dataset.sure = 1; b.textContent = 'Tap again to replace your unsaved workout'; return;
+  }
+  if (a === 'new') { S.draft = newDraft(); store.set(); openLib('edit'); }
+  else if (a === 'copy') { S.draft = newDraft(w); store.set(); openLib('edit'); }
+  else if (a === 'edit') { if (S.draft?.id !== w.id) S.draft = editDraft(w); store.set(); openLib('edit'); }
+  else if (a === 'discard' || a === 'delete') {      // both ask for a second tap
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = a === 'delete' ? 'Tap again to delete' : 'Tap again to discard'; return; }
+    if (a === 'discard') { delete S.draft; store.set(); renderLib(); return; }
+    Mine.drop(w.id); if (S.draft?.id === w.id) delete S.draft; if (W === w) { pick(daily[0]); picked = false; } store.set();
+    trail = []; openLib('workouts');
+  }
+  else if (a === 'save') {
+    const saved = Mine.save(drafted()); delete S.draft; if (W.id === saved.id) W = saved; store.set();
+    trail = [{ go: 'workouts' }]; openLib('workout', saved.id);
+  }
+  else change(b);
+}
+$('lib').oninput = e => { if (e.target.id === 'wname') { S.draft.name = e.target.value; store.set(); } };
 $('lib').onclick = e => {
   const b = e.target.closest('button'), here = trail[trail.length - 1]; if (!b) return;
   if (b.id === 'up') { trail.pop(); renderLib(); scrollTo(0, trail[trail.length - 1].at || 0); }
   else if (b.id === 'lgo') { pick(workoutById(b.dataset.id)); picked = true; store.set(); start(); }
-  else if (b.dataset.go) openLib(b.dataset.go, b.dataset.id);
+  else if (b.dataset.go) { if (b.dataset.go === 'choose') focusOn = b.dataset.id === 'work' ? '' : 'Warm-up and stretch'; openLib(b.dataset.go, b.dataset.id); }
+  else if (b.dataset.act) act(b, here);
   else if ('f' in b.dataset) { focusOn = b.dataset.f === 'All' ? '' : b.dataset.f; renderLib(); $('ltop').querySelector(`[data-f="${b.dataset.f}"]`).focus(); }
   else if ('std' in b.dataset) { S.std[here.id] = !!b.dataset.std; store.set(); renderLib(); $('ltop').querySelector(`[data-std="${b.dataset.std}"]`).focus(); }
 };

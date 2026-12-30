@@ -9,6 +9,7 @@ A free workout app for your phone: follow along with 5, 10 or 15 minutes of body
 - A moving figure, a big countdown, beeps and spoken names lead you through each move.
 - Most of the main moves have an easier and a standard version, and the app suggests when to step up.
 - A library of exercises with instructions, and a library of workouts built from them.
+- Build your own workouts: pick the exercises, times, rests and rounds.
 - A daily streak keeps count of finished workouts.
 - It works with no connection once you have opened it.
 
@@ -17,7 +18,7 @@ A free workout app for your phone: follow along with 5, 10 or 15 minutes of body
 - **Android:** open the link in Chrome and tap **Install on this phone**, or choose **Add to Home screen** in Chrome's menu.
 - **iPhone:** open the link in Safari, tap **Share**, then **Add to Home Screen**.
 
-Your workouts are saved only on your device. To move them to another phone, use **Back up or move your streak** at the bottom of the start screen.
+Your workouts are saved only on your device. To move them to another phone, use **Back up or move your workouts** at the bottom of the start screen.
 
 Stop if something hurts or you feel dizzy. This app is not medical advice.
 
@@ -30,6 +31,7 @@ Ideas and fixes are welcome as [issues](https://github.com/micahmount/daily-cali
 | `exercises.js` | The exercise library: names, instructions, muscles and easier versions |
 | `workouts.js` | The workout library: which exercises, in what order, with what timings |
 | `poses.js` | The figures |
+| `mine.js` | Workouts people build themselves |
 | `app.js` | The timer and screens |
 | `log.js` | Finished workouts and the streak |
 | `pwa.js`, `sw.js` | Installing, working offline and backup codes |

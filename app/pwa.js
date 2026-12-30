@@ -23,21 +23,24 @@ addEventListener('popstate', () => {
   }
 });
 
-// ---------- backup code: every finished workout as text ----------
-const pack = () => btoa(JSON.stringify(Log.all));
-function unpack(code) {                               // returns how many workouts were new, or -1 if the code is no good
+// ---------- backup code: every finished workout, and the ones people built, as text ----------
+// Names can hold any character, but btoa only takes plain ones, so the rest are written as \\u codes.
+const pack = () => btoa(JSON.stringify({ ...Log.all, ...(Mine.all.length && { mine: Mine.all }) }).replace(/[^\x20-\x7e]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')));
+function unpack(code) {                               // returns how many finished workouts and own workouts were new, or nothing if the code is no good
   try {
-    const x = JSON.parse(atob(code.trim())); let n = 0;
+    const x = JSON.parse(atob(code.trim())); let n = 0, own = 0;
+    for (const w of Array.isArray(x.mine) ? x.mine.map(w => Mine.clean(w)) : []) if (w && !workoutById(w.id)) { Mine.save(w); own++; }
     for (const [id, e] of Object.entries(x)) {
       if (!/^w\d{10,16}$/.test(id) || !/^\d{4}-\d\d-\d\d$/.test(e.day) || !(Number.isInteger(e.len) && e.len > 0 && e.len <= 180) || Log.all[id]) continue;
       Log.all[id] = { day: e.day, ...(/^[\w-]{1,40}$/.test(e.workout) && { workout: e.workout }), len: e.len, done: +e.done || 0, of: +e.of || 0, ...(['easy', 'right', 'hard'].includes(e.feel) && { feel: e.feel }) }; n++;
     }
-    Log.keep(); Log.on(); return n;
-  } catch { return -1; }
+    Log.keep(); Log.on(); return { n, own };
+  } catch {}
 }
-const tell = n => { $('bmsg').textContent = n < 0 ? "That code didn't work. Copy the whole code and try again." : n ? `Added ${n} workout${n > 1 ? 's' : ''} to your streak.` : 'Those workouts are already here.'; };
+const added = ({ n, own }) => [n && `${n} workout${n > 1 ? 's' : ''} to your streak`, own && `${own} you built`].filter(Boolean).join(' and ');
+const tell = r => { $('bmsg').textContent = !r ? "That code didn't work. Copy the whole code and try again." : added(r) ? `Added ${added(r)}.` : 'Those workouts are already here.'; };
 $('bcopy').onclick = async () => {
-  if (!Log.list().length) return void ($('bmsg').textContent = 'Finish a workout first, then there is something to back up.');
+  if (!Log.list().length && !Mine.all.length) return void ($('bmsg').textContent = 'Finish or build a workout first, then there is something to back up.');
   $('bcode').value = pack();
   try { await navigator.clipboard.writeText($('bcode').value); $('bmsg').textContent = 'Code copied. Keep it somewhere safe, such as a note.'; }
   catch { $('bcode').select(); $('bmsg').textContent = 'Copy the code above and keep it somewhere safe.'; }
@@ -45,8 +48,8 @@ $('bcopy').onclick = async () => {
 $('badd').onclick = () => tell(unpack($('bcode').value));
 const fromLink = () => {
   if (!location.hash.startsWith('#streak=')) return;
-  const n = unpack(decodeURIComponent(location.hash.slice(8))); history.replaceState(null, '', location.pathname);
-  $('hello').hidden = n < 1; $('hello').textContent = n > 0 ? `Your streak is here: ${n} workout${n > 1 ? 's' : ''} brought over.` : '';
+  const r = unpack(decodeURIComponent(location.hash.slice(8))); history.replaceState(null, '', location.pathname);
+  $('hello').hidden = !r || !added(r); $('hello').textContent = r && added(r) ? `Added ${added(r)}.` : '';
 };
 fromLink(); addEventListener('hashchange', fromLink);
 }
