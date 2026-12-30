@@ -1,19 +1,26 @@
 // What the app does: whole workouts, the streak, backup codes and offline use.
 import { existsSync, readFileSync } from 'node:fs';
-import vm from 'node:vm';
-import { dist, entry, expect, test, wait } from './fixtures.mjs';
+import { dist, entry, expect, library, test, wait } from './fixtures.mjs';
 
-test('every move in every workout has a figure to draw', () => {
-  const { MOVES, ROUTINES, POSES } = vm.runInNewContext(readFileSync(dist + 'moves.js', 'utf8') + ';({ MOVES, ROUTINES, POSES })');
-  for (const [id, m] of Object.entries(MOVES)) for (const v of [m, m.easy].filter(Boolean)) {
-    expect(v.name && v.cue, `${id} needs a name and a cue`).toBeTruthy();
-    expect(POSES[v.pose], `${id} uses the missing pose ${v.pose}`).toBeTruthy();
+test('the libraries are complete', () => {
+  const { EXERCISES, FOCUS, WORKOUTS, POSES, stepsOf, minutesOf } = library;
+  for (const [id, e] of Object.entries(EXERCISES)) {
+    expect(FOCUS, `${id} has an unknown focus`).toContain(e.focus);
+    expect(e.muscles.length, `${id} needs muscles`).toBeGreaterThan(0);
+    for (const v of [e, e.easy].filter(Boolean)) {
+      expect(v.name && v.cue && v.how.length > 1, `${id} needs a name, a cue and steps`).toBeTruthy();
+      expect(POSES[v.pose], `${id} uses the missing pose ${v.pose}`).toBeTruthy();
+    }
   }
-  for (const [len, { steps }] of Object.entries(ROUTINES)) {
-    for (const s of steps) expect(s.sec > 0 && (s.kind === 'rest' || !!MOVES[s.move]), `bad step in the ${len} minute workout`).toBe(true);
-    const minutes = steps.reduce((a, s) => a + s.sec, 0) / 60;
-    expect(Math.abs(minutes - len), `the ${len} minute workout takes ${minutes.toFixed(1)} minutes`).toBeLessThanOrEqual(1.5);
+  expect(new Set(WORKOUTS.map(w => w.id)).size, 'workout ids must differ').toBe(WORKOUTS.length);
+  for (const w of WORKOUTS) {
+    for (const b of w.blocks) for (const e of b.exercises) expect(EXERCISES[e], `${w.id} uses the missing exercise ${e}`).toBeTruthy();
+    for (const s of stepsOf(w)) expect(s.sec, `bad step in ${w.id}`).toBeGreaterThan(0);
+    expect(w.name && w.about && minutesOf(w)).toBeTruthy();
   }
+  // People's saved workouts and settings use these ids.
+  for (const id of ['core-5', 'legs-10', 'upper-15']) expect(WORKOUTS.map(w => w.id)).toContain(id);
+  for (const id of ['highKnees', 'deadBug', 'plank', 'squat', 'lunge', 'calf', 'bridge', 'pushUp', 'snowAngel', 'pike', 'birdDog', 'sidePlank']) expect(EXERCISES[id]?.easy, id).toBeTruthy();
 });
 
 test('the install details point to files that exist', () => {
@@ -23,17 +30,49 @@ test('the install details point to files that exist', () => {
   for (const { src } of [...m.icons, ...m.screenshots]) expect(existsSync(dist + src), src).toBe(true);
 });
 
-for (const len of [5, 10, 15]) test(`the ${len} minute workout runs to the end and is saved`, async ({ page, open }) => {
+for (const w of library.WORKOUTS) test(`${w.name} runs to the end and is saved`, async ({ page, open }) => {
+  const len = library.minutesOf(w);
   await open();
-  await page.tap('#len' + len);
-  await page.tap('#go');
+  await page.tap('[data-t=workouts]');
+  await page.tap(`[data-id=${w.id}]`);
+  await page.tap('#lgo');
   await wait(page, (len + 2) * 60);
   await expect(page.locator('#dtitle')).toHaveText('Workout done');
   await page.tap('[data-f=right]');
   await page.reload();
   await expect(page.locator('#week')).toContainText('1 day streak');
   const [saved] = Object.values(await page.evaluate(() => JSON.parse(localStorage.getItem('workout-log')).all));
-  expect(saved).toMatchObject({ len, done: saved.of, feel: 'right' });
+  expect(saved).toMatchObject({ workout: w.id, len, done: saved.of, feel: 'right' });
+});
+
+test('the version picked in the exercise library is used in workouts, and Back retraces the way in', async ({ page, open }) => {
+  await open();
+  await page.tap('[data-t=exercises]');
+  await page.tap('.chips [data-f=Core]');
+  await expect(page.locator('#llist')).not.toContainText('Push-up');
+  await page.tap('[data-id=plank]');
+  await expect(page.locator('#ltop h1')).toHaveText('Knee plank');
+  await page.tap('[data-std="1"]');
+  await expect(page.locator('#ltop h1')).toHaveText('Forearm plank');
+  await page.tap('#llist [data-id=core-5]');
+  await expect(page.locator('#llist')).toContainText('Forearm plank');
+  await page.goBack();                               // the phone's own back button
+  await expect(page.locator('#ltop h1')).toHaveText('Forearm plank');
+  await page.tap('#up');
+  await expect(page.locator('#ltop h1')).toHaveText('Exercises');
+  await page.goBack();
+  await expect(page.locator('#home')).toBeVisible();
+  await expect(page.locator('#moves')).toContainText('Forearm plank');
+});
+
+test('the back button pauses a workout started from the library, then leaves it', async ({ page, open }) => {
+  await open();
+  await page.tap('[data-t=workouts]'); await page.tap('[data-id=legs-10]'); await page.tap('#lgo');
+  await expect(page.locator('#tabs')).toBeHidden();
+  await page.goBack();
+  await expect(page.locator('#phase')).toHaveText('Paused');
+  await page.goBack();
+  await expect(page.locator('#home')).toBeVisible();
 });
 
 test('pause holds the clock, and a mostly skipped workout does not count', async ({ page, open }) => {
@@ -62,6 +101,9 @@ test('a streak moves over with a code or a link, and bad codes are refused', asy
   await page.tap('summary');
   await page.fill('#bcode', code); await page.tap('#badd');
   await expect(page.locator('#bmsg')).toContainText('already here');
+  const custom = Buffer.from(JSON.stringify({ w1799800000000: { ...entry('2027-01-10', 22), workout: 'my-own' } })).toString('base64');
+  await page.fill('#bcode', custom); await page.tap('#badd');
+  await expect(page.locator('#bmsg')).toContainText('Added 1 workout');
   await page.fill('#bcode', 'nonsense'); await page.tap('#badd');
   await expect(page.locator('#bmsg')).toContainText("didn't work");
 });

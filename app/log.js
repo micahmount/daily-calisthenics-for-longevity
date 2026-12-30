@@ -1,5 +1,6 @@
 // Finished workouts, kept on this device only.
-// Each entry: { day: '2026-12-26', len: 5, done: 8, of: 8, feel: 'easy' | 'right' | 'hard' }, keyed by its finish time.
+// Each entry: { day: '2026-12-26', workout: 'core-5', len: 5, done: 8, of: 8, feel: 'easy' | 'right' | 'hard' }, keyed by its finish time.
+// len is in minutes. Entries from before the workout library have no workout; workoutOf in workouts.js handles them.
 // People's saved workouts depend on the key 'workout-log' and this shape, so keep old entries readable.
 const Log = {
   all: {}, on: () => {},
