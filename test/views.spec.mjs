@@ -1,5 +1,5 @@
 // How each screen fits on a phone. Runs on every phone in playwright.config.mjs, upright and sideways.
-import { entry, expect, test, wait } from './fixtures.mjs';
+import { entry, expect, library, test, wait } from './fixtures.mjs';
 
 // Lists what is wrong with the screen being shown. `fixed` names parts that must be fully on screen and not overlap.
 const problems = (page, fixed = []) => page.evaluate(fixed => {
@@ -28,18 +28,17 @@ const RUN = ['.bar', '#fig', '#phase', '#name', '#cue', '#clock', '#easy', '#nex
 test('the start screen fits', async ({ page, open }, info) => {
   await open({ saved: { all: { w1799900000000: entry('2027-01-11'), w1799990000000: entry('2027-01-12', 10) } } });
   await shot(page, info, 'start');
-  for (const len of [5, 10, 15]) { await page.tap('#len' + len); expect(await problems(page), `${len} minutes`).toEqual([]); }
+  for (const w of library.WORKOUTS.filter(w => w.daily)) { await page.tap('#pick-' + w.id); expect(await problems(page), w.name).toEqual([]); }
   await page.tap('summary');
   await page.locator('#version').scrollIntoViewIfNeeded();
   expect(await problems(page), 'with the backup section open').toEqual([]);
   await shot(page, info, 'start, bottom');
 });
 
-for (const len of [5, 10, 15]) for (const level of ['easier', 'standard']) test(`every step of the ${len} minute workout fits, ${level} moves`, async ({ page, open }, info) => {
+for (const w of library.WORKOUTS) for (const level of ['easier', 'standard']) test(`every step of ${w.name} fits, ${level} moves`, async ({ page, open }, info) => {
   await open();
-  await page.tap('#len' + len);
-  if (level === 'standard') await page.tap('#all');
-  await page.tap('#go'); await page.tap('#pause');
+  if (level === 'standard') await page.evaluate(ids => localStorage.setItem('workout-timer', JSON.stringify({ std: Object.fromEntries(ids.map(id => [id, true])) })), Object.keys(library.EXERCISES)).then(() => page.reload());
+  await page.tap('[data-t=workouts]'); await page.tap(`[data-id=${w.id}]`); await page.tap('#lgo'); await page.tap('#pause');
   const wrong = {};
   for (let n = 1; await page.isVisible('#run'); n++) {
     const found = await problems(page, RUN), name = await page.textContent('#name');
@@ -61,4 +60,26 @@ test('the finish screen fits', async ({ page, open }, info) => {
   await page.evaluate(() => scrollTo(0, 0));
   await expect(page.locator('#dtitle')).toBeInViewport({ ratio: 1 });
   await shot(page, info, 'finish');
+});
+
+test('the library screens fit', async ({ page, open }, info) => {
+  await open();
+  const wrong = {}, check = async name => { const found = await problems(page); if (found.length) wrong[name] = found; };
+  await page.tap('[data-t=workouts]'); await check('workouts'); await shot(page, info, 'workouts');
+  for (const w of library.WORKOUTS) {
+    await page.tap(`[data-id=${w.id}]`); await check(w.name);
+    if (w === library.WORKOUTS[1]) await shot(page, info, 'one workout');
+    await page.tap('#up');
+  }
+  await page.tap('[data-t=exercises]'); await check('exercises'); await shot(page, info, 'exercises');
+  for (const [id, e] of Object.entries(library.EXERCISES)) {
+    await page.tap(`#llist [data-id=${id}]`); await check(id);
+    if (e.easy) { await page.tap('[data-std="1"]'); await check(`${id}, standard`); }
+    if (id === 'squat') await shot(page, info, 'one exercise');
+    await page.tap('#up');
+  }
+  await page.evaluate(() => scrollTo(0, 1e6));       // the tab bar must not hide the end of the list
+  const last = await page.locator('#llist .item').last().boundingBox(), tabs = await page.locator('#tabs').boundingBox();
+  expect(last.y + last.height).toBeLessThanOrEqual(tabs.y);
+  expect(wrong).toEqual({});
 });

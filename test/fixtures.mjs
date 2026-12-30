@@ -4,11 +4,15 @@ import { createServer } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 
 export { expect };
 export const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const BASE = '/daily-calisthenics-for-longevity/';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+
+export const library = vm.runInNewContext(['poses', 'exercises', 'workouts'].map(f => readFileSync(`${dist}${f}.js`, 'utf8')).join('\n') +
+  ';({ POSES, FOCUS, EXERCISES, WORKOUTS, stepsOf, minutesOf })');
 
 export const test = base.extend({
   // edits maps a file name to replaced text, to play a newly published version.

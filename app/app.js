@@ -1,4 +1,4 @@
-// Timer logic. The workouts, cues and figure poses live in moves.js (MOVES, ROUTINES, POSES).
+// The timer and the screens. The content lives in exercises.js, workouts.js and poses.js.
 {
 const $ = id => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -7,9 +7,11 @@ const store = {
   set() { try { localStorage.setItem('workout-timer', JSON.stringify(S)); } catch {} }
 };
 // std lists the moves switched to the standard version; everything else runs the easier one.
-const S = Object.assign({ len: 5, sound: true, voice: true, std: {} }, store.get());
-const isEasy = id => !!MOVES[id].easy && !S.std[id];
-if (!ROUTINES[S.len]) S.len = 5;
+const S = Object.assign({ sound: true, voice: true, std: {} }, store.get());
+const isEasy = id => !!EXERCISES[id].easy && !S.std[id];
+const daily = WORKOUTS.filter(w => w.daily);
+let W = workoutById(S.workout) || daily[0];         // the workout that is picked or running
+const pick = w => { W = w; S.workout = w.id; };
 
 // ---------- figure: hips, torso angle, hands and feet are given; elbows and knees are solved ----------
 const ARM = 19, LEG = 25, TORSO = 36;
@@ -79,16 +81,17 @@ async function stayAwake(on) {
 // ---------- workout ----------
 let steps = [], i = 0, endAt = 0, left = 0, state = 'home', lastSec = -1, halfDone = false;
 const skipped = new Set();
-const show = s => ({ ...MOVES[s.move], ...(isEasy(s.move) && MOVES[s.move].easy) });
-const pose = s => { const m = MOVES[s.move]; return isEasy(s.move) ? m.easy.pose : m.pose; };
+const show = s => ({ ...EXERCISES[s.move], ...(isEasy(s.move) && EXERCISES[s.move].easy) });
+const pose = s => { const m = EXERCISES[s.move]; return isEasy(s.move) ? m.easy.pose : m.pose; };
 const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-const build = len => [{ kind: 'ready', sec: 5 }, ...ROUTINES[len].steps];
+const build = w => [{ kind: 'ready', sec: 5 }, ...stepsOf(w)];
 const track = () => { $('track').innerHTML = steps.map(s => `<i class="${s.move ? '' : 'gap'}" style="flex:${s.kind === 'ready' ? 0 : s.sec}"><b></b></i>`).join(''); };
 const upNext = () => steps.slice(i + 1).find(s => s.move);
 
 function view(name) {
   state = name;
-  for (const v of ['home', 'run', 'done']) $(v).hidden = v !== (name === 'paused' ? 'run' : name);
+  for (const v of ['home', 'lib', 'run', 'done']) $(v).hidden = v !== (name === 'paused' ? 'run' : name);
+  $('tabs').hidden = !['home', 'lib'].includes(name);
   scrollTo(0, 0);
 }
 function enter(n, sec, quiet) {
@@ -116,7 +119,7 @@ function paint() {
   $('next').textContent = s.move ? (nn ? (after?.kind === 'rest' ? `Then rest ${after.sec} seconds. Next: ` : 'Next: ') : 'Last one') : (shown ? `${shown.sec} seconds of work` : '');
   if (shown && !s.move && ['warm', 'cool'].includes(shown.kind)) $('next').textContent = `${shown.sec} seconds`;
   if (s.move && nn) { const b = document.createElement('b'); b.textContent = show(nn).name; $('next').append(b); }
-  $('easy').style.visibility = shown && MOVES[shown.move].easy ? 'visible' : 'hidden';
+  $('easy').style.visibility = shown && EXERCISES[shown.move].easy ? 'visible' : 'hidden';
   $('easy').textContent = shown && isEasy(shown.move) ? 'Use the standard version' : 'Make it easier';
   $('pause').textContent = state === 'paused' ? 'Resume' : 'Pause';
   $('mute').textContent = S.sound ? 'Mute' : 'Unmute';
@@ -147,17 +150,17 @@ function tick() {
   if (sec !== lastSec) { if (sec <= 3 && lastSec !== -1) cue.tick(); lastSec = sec; tickView(); }
 }
 function start() {
-  wakeAudio(); steps = build(S.len); track(); skipped.clear(); view('run'); enter(0); stayAwake(true);
+  wakeAudio(); steps = build(W); track(); skipped.clear(); view('run'); enter(0); stayAwake(true);
 }
 let last = null;                                     // id of the workout just logged
 function finish() {
   cue.done(); stayAwake(false);
   const of = steps.filter(s => s.move).length, done = of - skipped.size, counts = done * 2 >= of;
   last = counts ? 'w' + Date.now() : null;
-  if (counts) Log.save(last, { day: Log.key(new Date(Date.now())), len: S.len, done, of });
+  if (counts) Log.save(last, { day: Log.key(new Date(Date.now())), workout: W.id, len: minutesOf(W), done, of });
   const n = Log.stats().streak;
   say(counts ? `Workout done. ${n > 1 ? `That makes ${n} days in a row.` : 'Day one is in the bag.'}` : 'Workout ended.');
-  $('dsum').textContent = `${S.len} minute workout, ${done} of ${of} moves done.` + (counts ? '' : ' Finish at least half the moves for it to count toward your streak.');
+  $('dsum').textContent = `${W.name}, ${minutesOf(W)} minutes. ${done} of ${of} moves done.` + (counts ? '' : ' Finish at least half the moves for it to count toward your streak.');
   $('dtitle').textContent = !counts ? 'Workout ended' : n > 1 ? `${n} days in a row` : 'Workout done';
   $('feel').hidden = $('undo').hidden = !counts; $('advice').textContent = ''; $('level').hidden = true;
   for (const b of $('feel').querySelectorAll('button')) b.setAttribute('aria-pressed', false);
@@ -175,8 +178,8 @@ function feel(f) {
   if (!last || !Log.all[last]) return;
   Log.save(last, { ...Log.all[last], feel: f });
   for (const b of $('feel').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.f === f);
-  const same = Log.list().filter(e => e.len === S.len), before = same[same.length - 2];
-  const ids = [...new Set(ROUTINES[S.len].steps.filter(s => s.move && MOVES[s.move].easy).map(s => s.move))];
+  const same = Log.list().filter(e => workoutOf(e) === W), before = same[same.length - 2];
+  const ids = [...new Set(stepsOf(W).filter(s => s.move && EXERCISES[s.move].easy).map(s => s.move))];
   const up = ids.find(isEasy), down = ids.filter(id => !isEasy(id)).pop();
   const [y, m, d] = Log.list()[0].day.split('-').map(Number), ready = new Date(y, m - 1, d + 14, 12);
   let text; offer = null;
@@ -185,9 +188,9 @@ function feel(f) {
   else if (!up) text = 'Every move is already on standard. Go for more controlled reps.';
   else if (Log.day(0) < ready) text = `Good sign. Stay on the easier moves until ${ready.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}, while your joints catch up.`;
   else if (before?.feel === 'easy') { offer = up; text = 'Two easy ones in a row. Time to step up one move.'; }
-  else text = `If your next ${S.len} minute workout feels easy too, you'll be ready to step up a move.`;
+  else text = `If this workout feels easy next time too, you'll be ready to step up a move.`;
   $('advice').textContent = text; $('level').hidden = !offer;
-  if (offer) $('level').textContent = `Switch to ${(isEasy(offer) ? MOVES[offer] : MOVES[offer].easy).name.toLowerCase()}`;
+  if (offer) $('level').textContent = `Switch to ${(isEasy(offer) ? EXERCISES[offer] : EXERCISES[offer].easy).name.toLowerCase()}`;
 }
 function week(el) {
   const { days, streak, today, count, minutes } = Log.stats(), wd = (Log.day(0).getDay() + 6) % 7;
@@ -208,38 +211,38 @@ function jump(d) {
     hush(); enter(fresh ? Math.max(0, i - 1) : i, null, was === 'paused');
   }
 }
-function home() { hush(); stayAwake(false); view('home'); renderHome(); }
+function home() { hush(); stayAwake(false); view('home'); tab('home'); renderHome(); }
 
 // ---------- start screen ----------
 const esc = t => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-const allStd = () => ROUTINES[S.len].steps.every(s => !s.move || !isEasy(s.move));
-let picked = false;                                  // until a length is tapped, follow the 5, 10, 15 rotation
+const allStd = () => stepsOf(W).every(s => !s.move || !isEasy(s.move));
+let picked = false;                                  // until a workout is picked, take turns through the daily ones
 function renderHome() {
-  const past = Log.list(), prev = past[past.length - 1], next = prev ? { 5: 10, 10: 15, 15: 5 }[prev.len] : 5;
-  if (!picked) S.len = next;
+  const past = Log.list().filter(e => daily.includes(workoutOf(e))), prev = past[past.length - 1];
+  const next = daily[prev ? (daily.indexOf(workoutOf(prev)) + 1) % daily.length : 0], len = minutesOf(W);
+  if (!picked && W !== next) { pick(next); return renderHome(); }
   week($('week'));
   $('all').textContent = allStd() ? 'Make every move easier' : 'Make every move standard';
-  $('pick').innerHTML = Object.keys(ROUTINES).map(n => `<button id="len${n}" data-n="${n}" aria-pressed="${n == S.len}"><span class="num">${n}</span>${n == next && past.length ? 'up next' : 'minutes'}</button>`).join('');
-  $('go').textContent = `Start ${S.len} minutes`;
+  $('pick').innerHTML = daily.map(w => `<button id="pick-${w.id}" data-w="${w.id}" aria-pressed="${w === W}"><span class="num">${minutesOf(w)}</span>${w === next && past.length ? 'up next' : 'minutes'}</button>`).join('');
+  $('go').textContent = `Start ${len} minutes`;
   $('snd').checked = S.sound; $('voice').checked = S.voice; $('voice').disabled = !S.sound;
-  $('ltitle').textContent = `What's in the ${S.len} minutes`;
-  $('guess').textContent = GUESS;
+  $('ltitle').textContent = W.name;
   const groups = [];
-  for (const s of ROUTINES[S.len].steps.filter(s => s.move)) {
+  for (const s of stepsOf(W).filter(s => s.move)) {
     const label = { warm: 'Warm-up', cool: 'Cool-down' }[s.kind] || 'Workout';
     let g = groups.find(g => g.label === label); if (!g) groups.push(g = { label, rows: [] });
     const r = g.rows.find(r => r.move === s.move && r.sec === s.sec); r ? r.n++ : g.rows.push({ ...s, n: 1 });
   }
   $('moves').innerHTML = groups.map(g => `<h3>${g.label}</h3>` + g.rows.map(r => {
-    const m = show(r), e = MOVES[r.move].easy;
+    const m = show(r), e = EXERCISES[r.move].easy;
     return `<div class="row"><svg class="fig" viewBox="0 0 200 130" data-p="${pose(r)}" aria-hidden="true"></svg><div><b>${esc(m.name)}</b><small>${r.sec} seconds${r.n > 1 ? `, ${r.n} times` : ''}. ${esc(m.cue)}</small></div>${e ? `<button data-e="${r.move}" aria-label="${esc(m.name)}: switch to the ${isEasy(r.move) ? 'standard' : 'easier'} version">${isEasy(r.move) ? 'Make standard' : 'Make easier'}</button>` : '<span></span>'}</div>`;
   }).join('')).join('');
   for (const v of $('moves').querySelectorAll('svg')) draw(v, v.dataset.p, 1);
 }
 const flip = id => { S.std[id] = !S.std[id]; store.set(); };
-$('all').onclick = () => { const on = !allStd(); for (const s of ROUTINES[S.len].steps) if (s.move) S.std[s.move] = on; store.set(); renderHome(); };
+$('all').onclick = () => { const on = !allStd(); for (const s of stepsOf(W)) if (s.move) S.std[s.move] = on; store.set(); renderHome(); };
 
-$('pick').onclick = e => { const b = e.target.closest('button'); if (b) { S.len = +b.dataset.n; picked = true; store.set(); renderHome(); $('len' + S.len).focus(); } };
+$('pick').onclick = e => { const b = e.target.closest('button'); if (b) { pick(workoutById(b.dataset.w)); picked = true; store.set(); renderHome(); $('pick-' + W.id).focus(); } };
 $('moves').onclick = e => { const b = e.target.closest('[data-e]'); if (b) { const id = b.dataset.e; flip(id); renderHome(); $('moves').querySelector(`[data-e="${id}"]`).focus(); } };
 $('snd').onchange = e => { S.sound = e.target.checked; store.set(); renderHome(); };
 $('voice').onchange = e => { S.voice = e.target.checked; store.set(); };
@@ -253,6 +256,57 @@ $('level').onclick = () => { flip(offer); $('level').hidden = true; $('advice').
 $('undo').onclick = () => { Log.drop(last); last = null; home(); };
 $('mute').onclick = () => { S.sound = !S.sound; if (!S.sound) hush(); else { wakeAudio(); cue.tick(); } store.set(); paint(); };
 $('easy').onclick = () => { const s = steps[i].move ? steps[i] : upNext(); if (s) { flip(s.move); paint(); } };
+// ---------- the libraries ----------
+// trail holds the open library screens, the last one showing. at is how far it was scrolled when left.
+let trail = [], focusOn = '';
+const tab = name => { for (const b of $('tabs').children) b.dataset.t === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); };
+const fig = (p, more = '') => `<svg class="fig" viewBox="0 0 200 130" data-p="${p}" aria-hidden="true"${more}></svg>`;
+const item = (go, id, p, name, text, end = '') => `<button class="item" data-go="${go}" data-id="${id}">${p ? fig(p) : end}<span><b>${esc(name)}</b><small>${esc(text)}</small></span></button>`;
+const minutes = w => `<i class="num">${minutesOf(w)}<small>min</small></i>`;
+const works = e => e.muscles.map((m, k) => k ? m[0].toLowerCase() + m.slice(1) : m).join(', ');
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const screens = {
+  workouts: () => [`<h1>Workouts</h1><p>Each workout is a set of exercises in a set order.</p>`,
+    WORKOUTS.map(w => item('workout', w.id, '', w.name, w.about, minutes(w))).join('')],
+  workout(id) {
+    const w = workoutById(id), kinds = { warm: 'Warm-up', work: 'Workout', cool: 'Cool-down' };
+    return [`<h1>${esc(w.name)}</h1><p>${esc(w.about)}</p><button class="solid" id="lgo" data-id="${id}">Start ${minutesOf(w)} minutes</button>`,
+      w.blocks.map(b => `<h2>${kinds[b.kind]}</h2><p class="how">${[b.rounds > 1 && count(b.rounds, 'round'), `${b.work} seconds each`, b.rest && `${b.rest} seconds rest`].filter(Boolean).join(', ')}</p>` +
+        b.exercises.map(e => { const m = show({ move: e }); return item('exercise', e, m.pose, m.name, works(EXERCISES[e])); }).join('')).join('')];
+  },
+  exercises: () => [`<h1>Exercises</h1><div class="chips" role="group" aria-label="Show">${['All', ...FOCUS].map(f => `<button data-f="${f}" aria-pressed="${f === (focusOn || 'All')}">${f}</button>`).join('')}</div>`,
+    FOCUS.filter(f => !focusOn || f === focusOn).map(f => `<h2>${f}</h2>` + Object.entries(EXERCISES).filter(([, e]) => e.focus === f).map(([id, e]) => item('exercise', id, e.pose, e.name, works(e))).join('')).join('')],
+  exercise(id) {
+    const e = EXERCISES[id], m = show({ move: id }), used = WORKOUTS.filter(w => w.blocks.some(b => b.exercises.includes(id)));
+    return [`<h1>${esc(m.name)}</h1>${fig(m.pose, ' id="lfig"')}` + (e.easy ? `<div class="two level" role="group" aria-label="Version used in your workouts"><button data-std="" aria-pressed="${isEasy(id)}">Easier</button><button data-std="1" aria-pressed="${!isEasy(id)}">Standard</button></div><p>${isEasy(id) ? `This is the easier version of: ${esc(e.name)}. ` : ''}Your workouts use the version you pick here.</p>` : ''),
+      `<h2>How to do it</h2><ol>${m.how.map(t => `<li>${esc(t)}</li>`).join('')}</ol><h2>Works</h2><p>${esc(works(e))}</p>` +
+      (used.length ? `<h2>In these workouts</h2>` + used.map(w => item('workout', w.id, '', w.name, w.about, minutes(w))).join('') : '')];
+  }
+};
+function renderLib() {
+  const { go, id } = trail[trail.length - 1], [top, list] = screens[go](id), from = trail[trail.length - 2];
+  $('ltop').innerHTML = (from ? `<button id="up">Back to ${from.go}</button>` : '') + top;
+  $('llist').innerHTML = list;
+  for (const v of $('lib').querySelectorAll('svg')) draw(v, v.dataset.p, 1);
+}
+function openLib(go, id) {
+  if (trail.length) trail[trail.length - 1].at = scrollY;
+  trail.push({ go, id }); renderLib(); view('lib');
+  const h = $('ltop').querySelector('h1'); h.tabIndex = -1; h.focus({ preventScroll: true });
+}
+$('tabs').onclick = e => {
+  const t = e.target.closest('button')?.dataset.t; if (!t) return;
+  trail = []; if (t === 'home') return home();
+  tab(t); openLib(t);
+};
+$('lib').onclick = e => {
+  const b = e.target.closest('button'), here = trail[trail.length - 1]; if (!b) return;
+  if (b.id === 'up') { trail.pop(); renderLib(); scrollTo(0, trail[trail.length - 1].at || 0); }
+  else if (b.id === 'lgo') { pick(workoutById(b.dataset.id)); picked = true; store.set(); start(); }
+  else if (b.dataset.go) openLib(b.dataset.go, b.dataset.id);
+  else if ('f' in b.dataset) { focusOn = b.dataset.f === 'All' ? '' : b.dataset.f; renderLib(); $('ltop').querySelector(`[data-f="${b.dataset.f}"]`).focus(); }
+  else if ('std' in b.dataset) { S.std[here.id] = !!b.dataset.std; store.set(); renderLib(); $('ltop').querySelector(`[data-std="${b.dataset.std}"]`).focus(); }
+};
 addEventListener('keydown', e => {
   if (!['run', 'paused'].includes(state) || e.target.closest?.('button') && e.key === ' ') return;
   if (e.key === ' ') { e.preventDefault(); pause(state === 'run'); }
@@ -267,6 +321,7 @@ requestAnimationFrame(function frame(now) {
   const t = swing(now);
   if (state === 'home') draw($('hero'), HERO, t);
   else if (state === 'run') { const s = steps[i].move ? steps[i] : upNext(); draw($('fig'), s ? pose(s) : 'stand', t); }
+  else if (state === 'lib' && $('lfig')) draw($('lfig'), $('lfig').dataset.p, t);
   else if (state === 'done') draw($('dfig'), 'cheer', t);
   requestAnimationFrame(frame);
 });

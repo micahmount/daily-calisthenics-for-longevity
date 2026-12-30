@@ -10,11 +10,14 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('i
 addEventListener('appinstalled', () => { $('install').hidden = true; });
 $('install').onclick = async () => { const e = ask; ask = null; $('install').hidden = true; await e?.prompt(); };
 
-// ---------- Android back button: pause first, then leave the workout ----------
-const away = () => !$('run').hidden || !$('done').hidden;
+// ---------- Android back button: go back a library screen; in a workout, pause first, then leave ----------
+const away = () => $('home').hidden;
 new MutationObserver(() => { if (away() && !history.state?.workout) history.pushState({ workout: 1 }, ''); }).observe($('home'), { attributes: true, attributeFilter: ['hidden'] });
 addEventListener('popstate', () => {
   if (!$('done').hidden) $('again').click();
+  else if (!$('lib').hidden) {
+    if ($('up')) { $('up').click(); history.pushState({ workout: 1 }, ''); } else $('tabs').querySelector('[data-t=home]').click();
+  }
   else if (!$('run').hidden) {
     if ($('pause').textContent === 'Pause') { $('pause').click(); history.pushState({ workout: 1 }, ''); } else $('end').click();
   }
@@ -26,8 +29,8 @@ function unpack(code) {                               // returns how many workou
   try {
     const x = JSON.parse(atob(code.trim())); let n = 0;
     for (const [id, e] of Object.entries(x)) {
-      if (!/^w\d{10,16}$/.test(id) || !/^\d{4}-\d\d-\d\d$/.test(e.day) || ![5, 10, 15].includes(e.len) || Log.all[id]) continue;
-      Log.all[id] = { day: e.day, len: e.len, done: +e.done || 0, of: +e.of || 0, ...(['easy', 'right', 'hard'].includes(e.feel) && { feel: e.feel }) }; n++;
+      if (!/^w\d{10,16}$/.test(id) || !/^\d{4}-\d\d-\d\d$/.test(e.day) || !(Number.isInteger(e.len) && e.len > 0 && e.len <= 180) || Log.all[id]) continue;
+      Log.all[id] = { day: e.day, ...(/^[\w-]{1,40}$/.test(e.workout) && { workout: e.workout }), len: e.len, done: +e.done || 0, of: +e.of || 0, ...(['easy', 'right', 'hard'].includes(e.feel) && { feel: e.feel }) }; n++;
     }
     Log.keep(); Log.on(); return n;
   } catch { return -1; }

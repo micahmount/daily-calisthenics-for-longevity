@@ -66,6 +66,17 @@ a{color:inherit}.note{margin:20px 0 0;max-width:65ch}
 details{margin-top:20px;border-top:1px solid var(--line)}summary{font-weight:600;min-height:48px;display:flex;align-items:center;cursor:pointer}
 textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:inherit;background:none;border:2px solid var(--ink);border-radius:12px;padding:10px;margin:4px 0 10px}
 .two{display:flex;flex-wrap:wrap;gap:10px}
+/* libraries */
+#tabs{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--panel);border-top:1px solid var(--line);z-index:2}
+#tabs button{border:0;border-radius:0;min-height:56px;padding:0 4px;font-size:16px}#tabs [aria-current]{box-shadow:inset 0 3px var(--ink)}#tabs button:focus-visible{outline-offset:-5px}
+#home .list,#lib .list{padding-bottom:104px}#lib{min-height:100%;display:grid;grid-template-rows:auto 1fr}#lib .top,#lib .list{width:100%}
+#lib h1:focus{outline:0}#lib .top p{margin:8px 0 0}#up{margin-bottom:14px;min-height:44px;font-size:15px}#lgo{width:100%;min-height:64px;font-size:22px;margin-top:16px}
+#llist h2:not(:first-child){margin-top:30px}#llist p{margin:4px 0 0}#llist ol{margin:8px 0 0;padding-left:24px}#llist li{margin-bottom:6px;padding-left:4px}
+.item{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:center;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;font-weight:400}
+.item .fig{height:44px}.item b{display:block;font-size:17px;font-weight:600;line-height:1.25}.item span small{display:block;font-size:14px;line-height:1.35;margin-top:2px}
+.item i{font-style:normal;font-size:40px;line-height:.9;text-align:center}.item i small{display:block;font:600 13px/1.2 Barlow,system-ui,sans-serif}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.chips button{min-height:44px;padding:0 14px;font-size:15px}.level{margin-top:8px}.level button{flex:1}
+.chips [aria-pressed=true],.level [aria-pressed=true]{background:var(--ink);color:var(--on)}
 /* run */
 #run{position:relative;height:100%;min-height:440px;overflow:hidden;background:var(--b2);display:grid;grid-template-rows:auto auto minmax(70px,1fr) auto auto auto;padding:10px max(16px,4vw) 14px;isolation:isolate}
 #run,#run[data-k=work]{--b1:var(--work);--b2:var(--work2)}
@@ -122,7 +133,7 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
   <h2 id="ltitle"></h2>
   <button id="all"></button>
   <div id="moves"></div>
-  <p class="note" id="guess"></p>
+  <p class="note">You need no equipment. Moves start on the easier version, which suits your first two weeks. After that, switch one or two at a time to standard.</p>
   <p class="note">Stop if something hurts or you feel dizzy. If you hear nothing, turn up your phone's media volume.</p>
   <details><summary>Back up or move your streak</summary>
    <p>Your workouts are saved on this phone only. Copy the code to keep a backup, or paste one here to bring workouts in.</p>
@@ -132,6 +143,8 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
   <p class="note">Free and open source. <a href="https://github.com/micahmount/daily-calisthenics-for-longevity">See the code</a>. <span id="version">Version __BUILD__</span></p>
  </div></div>
 </main>
+<main id="lib" hidden><div class="top" id="ltop"></div><div class="list"><div id="llist"></div></div></main>
+<nav id="tabs" aria-label="Main"><button data-t="home" aria-current="page">Today</button><button data-t="workouts">Workouts</button><button data-t="exercises">Exercises</button></nav>
 <main id="run" hidden>
  <div id="drain"></div>
  <div class="bar"><p id="where"></p><button id="mute"></button><button id="end">End</button></div>
@@ -151,7 +164,9 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
  <button class="solid" id="again">Back to start</button><button id="undo">Don't count this one</button>
  <div id="bits" aria-hidden="true"></div>
 </main>
-<script src="moves.js"></script>
+<script src="poses.js"></script>
+<script src="exercises.js"></script>
+<script src="workouts.js"></script>
 <script src="log.js"></script>
 <script src="app.js"></script>
 <script src="pwa.js"></script>
