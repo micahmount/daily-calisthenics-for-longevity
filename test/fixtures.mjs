@@ -37,6 +37,7 @@ export const test = base.extend({
   }
 });
 
-// Moves the page's clock on a second at a time. (runFor would draw every animation frame, which takes minutes.)
-export const wait = async (page, sec) => { for (let k = 0; k < sec; k++) await page.clock.fastForward(1000); };
+// Moves the page's clock on five seconds at a time, which is shorter than any step of a workout. Each hop is a round trip
+// to the browser, so smaller hops make WebKit time out. (runFor would draw every animation frame, which is slower still.)
+export const wait = async (page, sec) => { for (let k = 0; k < sec; k += 5) await page.clock.fastForward(5000); };
 export const entry = (day, len = 5) => ({ day, len, done: 8, of: 8 });
