@@ -1,5 +1,6 @@
 // What the app does: whole workouts, the streak, backup codes and offline use.
 import { existsSync, readFileSync } from 'node:fs';
+import { LABEL, review } from '../scripts/check-request.mjs';
 import { dist, entry, expect, library, test, wait } from './fixtures.mjs';
 
 test('the libraries are complete', () => {
@@ -227,4 +228,43 @@ test('the app opens offline, and a new version arrives by the second opening', a
     await page.reload();
     await expect(page.locator('#version')).toHaveText('v next');
   } finally { for (const f in edits) delete edits[f]; }
+});
+
+const BAD = ['squat', '12345 67890 12', 'Try this one: https://evil.example/x', 'See www.evil.example for it', 'Look at evil.example today', 'Go to 10.0.0.1 for the video',
+  "Squat'; DROP TABLE exercises; --", 'A squat <script>alert(1)</script>', 'A squat [like this](x) please', 'Hey @someone add a squat', 'A squat `rm -rf` please', 'a squat '.repeat(80)];
+const GOOD = "Bear crawl: on hands and feet, knees just off the floor. Works the core, e.g. abs (2 x 30 sec).";
+
+test('exercise requests are checked in the app, then open the GitHub form', async ({ page, open, context }) => {
+  await open();
+  await context.route('https://github.com/**', r => r.fulfill({ body: 'GitHub' }));
+  await page.tap('[data-t=exercises]'); await page.tap('[data-go=request]');
+  for (const text of BAD.filter(t => t.length <= 500)) {
+    await page.fill('#wish', text); await page.tap('[data-act=wish]');
+    await expect(page.locator('#wishmsg'), text).toHaveText(/Say a little more|Leave out links|Take out/);
+  }
+  expect(context.pages()).toHaveLength(1);
+  await page.fill('#wish', GOOD);
+  await page.reload();                               // the text is kept until it is sent
+  await page.tap('[data-t=exercises]'); await page.tap('[data-go=request]');
+  await expect(page.locator('#wish')).toHaveValue(GOOD);
+  const [form] = await Promise.all([context.waitForEvent('page'), page.tap('[data-act=wish]')]);
+  await form.waitForURL('https://github.com/**');
+  const url = new URL(form.url());
+  expect(url.pathname).toBe('/micahmount/daily-calisthenics-for-longevity/issues/new');
+  expect(Object.fromEntries(url.searchParams)).toEqual({ template: 'exercise-request.yml', exercise: GOOD });
+  await expect(page.locator('#wishmsg')).toContainText('tap Create');
+});
+
+test('GitHub labels good exercise requests and empties the rest', () => {
+  const head = '### Describe the exercise\n\n', form = readFileSync('.github/ISSUE_TEMPLATE/exercise-request.yml', 'utf8'), flow = readFileSync('.github/workflows/exercise-requests.yml', 'utf8');
+  expect(form).toContain('id: exercise\n'); expect(form).toContain('label: Describe the exercise\n');
+  expect(flow).toContain(`'${LABEL}'`); expect(flow).toContain(`'${head.trim()}'`);
+  for (const text of BAD) {
+    const { ok, change } = review(head + text);
+    expect(ok, text).toBe(false); expect(change.state).toBe('closed'); expect(change.body).not.toContain(text);
+  }
+  expect(review(GOOD).ok, 'not from the form').toBe(false);
+  expect(review(null).ok).toBe(false);
+  expect(review(head + GOOD)).toMatchObject({ ok: true, change: { body: head + GOOD } });
+  expect(review(`${head}Wall sit,\r\nheld\u200b for 30 \u{E0041}seconds`).change.title).toBe('Exercise request: Wall sit, held for 30 seconds');
 });

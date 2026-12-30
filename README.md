@@ -10,6 +10,7 @@ A free workout app for your phone: follow along with 5, 10 or 15 minutes of body
 - Most of the main moves have an easier and a standard version, and the app suggests when to step up.
 - A library of exercises with instructions, and a library of workouts built from them.
 - Build your own workouts: pick the exercises, times, rests and rounds.
+- Request an exercise that is missing.
 - A daily streak keeps count of finished workouts.
 - It works with no connection once you have opened it.
 
@@ -32,6 +33,7 @@ Ideas and fixes are welcome as [issues](https://github.com/micahmount/daily-cali
 | `workouts.js` | The workout library: which exercises, in what order, with what timings |
 | `poses.js` | The figures |
 | `mine.js` | Workouts people build themselves |
+| `request.js` | Checks the text of a request for a new exercise |
 | `app.js` | The timer and screens |
 | `log.js` | Finished workouts and the streak |
 | `pwa.js`, `sw.js` | Installing, working offline and backup codes |
@@ -45,6 +47,8 @@ npm test
 ```
 
 `npm test` builds the app into `dist/`, runs whole workouts, and checks that every screen fits on six phone setups: Android and iPhone, small and regular, upright and sideways. `npx playwright show-report` then shows the screenshots. The phones are simulated with the Chrome and Safari (WebKit) engines. `npm run images` redraws the icons and screenshots.
+
+Exercise requests from the app become issues. `scripts/check-request.mjs` checks each one on GitHub and gives those that pass the label `exercise request`.
 
 Every pull request is checked the same way. When a change is merged into `trunk`, GitHub publishes it. Installed apps update themselves, usually by the second time they are opened.
 

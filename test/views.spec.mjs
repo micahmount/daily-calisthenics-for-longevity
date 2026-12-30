@@ -72,6 +72,8 @@ test('the library screens fit', async ({ page, open }, info) => {
     await page.tap('#up');
   }
   await page.tap('[data-t=exercises]'); await check('exercises'); await shot(page, info, 'exercises');
+  await page.tap('[data-go=request]'); await page.fill('#wish', 'A squat; <b>'); await page.tap('[data-act=wish]');
+  await check('request'); await shot(page, info, 'request'); await page.tap('#up');
   for (const [id, e] of Object.entries(library.EXERCISES)) {
     await page.tap(`#llist [data-id=${id}]`); await check(id);
     if (e.easy) { await page.tap('[data-std="1"]'); await check(`${id}, standard`); }

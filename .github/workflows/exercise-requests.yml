@@ -1,0 +1,30 @@
+name: Check exercise requests
+
+# Checks every exercise request on GitHub itself, when it is sent and whenever it is edited. Only requests that pass get the
+# label "exercise request". The request is read from the event file, never pasted into a command.
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: exercise-request-${{ github.event.issue.number }}
+
+jobs:
+  check:
+    if: >-
+      (contains(github.event.issue.body, '### Describe the exercise') || contains(github.event.issue.labels.*.name, 'exercise request'))
+      && (github.event.action == 'opened' || github.event.sender.login != github.repository_owner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node scripts/check-request.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

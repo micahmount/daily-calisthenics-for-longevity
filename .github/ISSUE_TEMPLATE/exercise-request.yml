@@ -1,0 +1,13 @@
+# The app's "Request an exercise" button opens this form and fills in the field with the id "exercise".
+# scripts/check-request.mjs looks for the field's label, so change both together.
+name: Exercise request
+description: Ask for an exercise to be added to the app
+title: Exercise request
+body:
+  - type: textarea
+    id: exercise
+    attributes:
+      label: Describe the exercise
+      description: Say what you do and what it works, in up to 500 characters. Use plain words only, with no links. An automatic check closes requests that contain anything else.
+    validations:
+      required: true

@@ -309,7 +309,11 @@ const screens = {
       w.blocks.map(b => `<h2>${KINDS[b.kind]}</h2><p class="how">${[b.rounds > 1 && count(b.rounds, 'round'), `${b.work} seconds each`, b.rest && `${b.rest} seconds rest`].filter(Boolean).join(', ')}</p>` +
         b.exercises.map(e => { const m = show({ move: e }); return item('exercise', e, m.pose, m.name, works(EXERCISES[e])); }).join('')).join('')];
   },
-  exercises: () => [`<h1>Exercises</h1>${chips()}`, byFocus(([id, e]) => item('exercise', id, e.pose, e.name, works(e)))],
+  exercises: () => [`<h1>Exercises</h1><div class="acts"><button data-go="request">Request an exercise</button></div>${chips()}`, byFocus(([id, e]) => item('exercise', id, e.pose, e.name, works(e)))],
+  request: () => [`<h1>Request an exercise</h1><p>Missing one? Describe it and we may add it to the app.</p>`,
+    `<label class="field" for="wish">What do you do, and what does it work?</label><textarea id="wish" maxlength="${Wish.max}" aria-describedby="wishmsg">${esc(S.wish || '')}</textarea>
+    <button class="solid add" data-act="wish">Continue to GitHub</button><p id="wishmsg" role="status"></p>
+    <p class="note">Plain words only, with no links. You send the request on GitHub, where you need a free account. Your request and your GitHub name will be public.</p>`],
   edit() {
     const w = drafted(), sec = stepsOf(w).reduce((a, s) => a + s.sec, 0), long = sec > 180 * 60;
     return [`<h1>${isMine(w.id) ? 'Change your workout' : 'Build a workout'}</h1><label class="field">Name<input id="wname" maxlength="40" autocomplete="off" placeholder="My workout" value="${esc(S.draft.name)}"></label>
@@ -354,7 +358,7 @@ $('tabs').onclick = e => {
   tab(t); openLib(t);
 };
 function act(b, here) {
-  const w = workoutById(here.id), a = b.dataset.act;
+  const w = here.id && workoutById(here.id), a = b.dataset.act;
   if ((a === 'copy' || a === 'edit') && S.draft && S.draft.id !== w.id && !b.dataset.sure) {
     b.dataset.sure = 1; b.textContent = 'Tap again to replace your unsaved workout'; return;
   }
@@ -367,13 +371,22 @@ function act(b, here) {
     Mine.drop(w.id); if (S.draft?.id === w.id) delete S.draft; if (W === w) { pick(daily[0]); picked = false; } store.set();
     trail = []; openLib('workouts');
   }
+  else if (a === 'wish') {                           // S.wish keeps the text in case the phone closes the app meanwhile
+    const { text, error } = Wish.check($('wish').value);
+    $('wishmsg').textContent = error || 'Now tap Create on GitHub to send it.';
+    if (error) return $('wish').focus();
+    delete S.wish; store.set(); window.open(Wish.link(text), '_blank', 'noopener');
+  }
   else if (a === 'save') {
     const saved = Mine.save(drafted()); delete S.draft; if (W.id === saved.id) W = saved; store.set();
     trail = [{ go: 'workouts' }]; openLib('workout', saved.id);
   }
   else change(b);
 }
-$('lib').oninput = e => { if (e.target.id === 'wname') { S.draft.name = e.target.value; store.set(); } };
+$('lib').oninput = e => {
+  if (e.target.id === 'wish') { S.wish = e.target.value; $('wishmsg').textContent = ''; store.set(); }
+  if (e.target.id === 'wname') { S.draft.name = e.target.value; store.set(); }
+};
 $('lib').onclick = e => {
   const b = e.target.closest('button'), here = trail[trail.length - 1]; if (!b) return;
   if (b.id === 'up') { trail.pop(); renderLib(); scrollTo(0, trail[trail.length - 1].at || 0); }
