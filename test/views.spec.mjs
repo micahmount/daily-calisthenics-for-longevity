@@ -84,9 +84,13 @@ test('the library screens fit', async ({ page, open }, info) => {
   expect(wrong).toEqual({});
 });
 
-test('the account and interest list screens fit', async ({ page, open }, info) => {
+test('the profile, Pro and interest list screens fit', async ({ page, open }, info) => {
   await open();
-  await page.tap('#account'); expect(await problems(page), 'account').toEqual([]); await shot(page, info, 'account');
+  await page.tap('#profile');
+  for (const units of ['metric', 'us']) { await page.tap('#me-units-' + units); expect(await problems(page), 'profile, ' + units).toEqual([]); }
+  await shot(page, info, 'profile');
+  await page.evaluate(() => scrollTo(0, 1e6)); await shot(page, info, 'profile, bottom');
+  await page.tap('[data-go=pro]'); expect(await problems(page), 'Pro').toEqual([]); await shot(page, info, 'Pro');
   await page.tap('[data-go=interest]'); await page.tap('[data-pro=yes]'); await page.tap('[data-pro=join]');
   expect(await problems(page), 'interest list').toEqual([]); await shot(page, info, 'interest list');
   await page.evaluate(() => Interest.keep({ email: 'a.rather.long.address.for.a.small.phone@some-long-domain.example.com', key: 'a' }));

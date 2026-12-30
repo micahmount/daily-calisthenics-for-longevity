@@ -26,9 +26,9 @@ addEventListener('popstate', () => {
   }
 });
 
-// ---------- backup code: every finished workout, and the ones people built, as text ----------
+// ---------- backup code: every finished workout, the ones people built, and their profile, as text ----------
 // Names can hold any character, but btoa only takes plain ones, so the rest are written as \\u codes.
-const pack = () => btoa(JSON.stringify({ ...Log.all, ...(Mine.all.length && { mine: Mine.all }) }).replace(/[^\x20-\x7e]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')));
+const pack = () => btoa(JSON.stringify({ ...Log.all, ...(Mine.all.length && { mine: Mine.all }), ...(Profile.filled && { profile: Profile.me }) }).replace(/[^\x20-\x7e]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')));
 function unpack(code) {                               // returns how many finished workouts and own workouts were new, or nothing if the code is no good
   try {
     const x = JSON.parse(atob(code.trim())); let n = 0, own = 0;
@@ -37,13 +37,14 @@ function unpack(code) {                               // returns how many finish
       if (!/^w\d{10,16}$/.test(id) || !/^\d{4}-\d\d-\d\d$/.test(e.day) || !(Number.isInteger(e.len) && e.len > 0 && e.len <= 180) || Log.all[id]) continue;
       Log.all[id] = { day: e.day, ...(/^[\w-]{1,40}$/.test(e.workout) && { workout: e.workout }), len: e.len, done: +e.done || 0, of: +e.of || 0, ...(['easy', 'right', 'hard'].includes(e.feel) && { feel: e.feel }) }; n++;
     }
-    Log.keep(); Log.on(); return { n, own };
+    const me = !!x.profile && Profile.fill(x.profile);
+    Log.keep(); Log.on(); return { n, own, me };
   } catch {}
 }
-const added = ({ n, own }) => [n && `${n} workout${n > 1 ? 's' : ''} to your streak`, own && `${own} you built`].filter(Boolean).join(' and ');
-const tell = r => { $('bmsg').textContent = !r ? "That code didn't work. Copy the whole code and try again." : added(r) ? `Added ${added(r)}.` : 'Those workouts are already here.'; };
+const added = ({ n, own, me }) => [n && `${n} workout${n > 1 ? 's' : ''} to your streak`, own && `${own} you built`, me && 'your profile'].filter(Boolean).join(' and ');
+const tell = r => { $('bmsg').textContent = !r ? "That code didn't work. Copy the whole code and try again." : added(r) ? `Added ${added(r)}.` : 'Everything in that code is already here.'; };
 $('bcopy').onclick = async () => {
-  if (!Log.list().length && !Mine.all.length) return void ($('bmsg').textContent = 'Finish or build a workout first, then there is something to back up.');
+  if (!Log.list().length && !Mine.all.length && !Profile.filled) return void ($('bmsg').textContent = 'Finish a workout, build one or fill in your profile first, then there is something to back up.');
   $('bcode').value = pack();
   try { await navigator.clipboard.writeText($('bcode').value); $('bmsg').textContent = 'Code copied. Keep it somewhere safe, such as a note.'; }
   catch { $('bcode').select(); $('bmsg').textContent = 'Copy the code above and keep it somewhere safe.'; }
@@ -57,7 +58,7 @@ const fromLink = () => {
 fromLink(); addEventListener('hashchange', fromLink);
 
 // ---------- the move: the part after # stays in the browser and is never sent to a server ----------
-$('moved').hidden = !moved; $('account').hidden = moved;   // GitHub Pages is not for selling, and has no interest list
+$('moved').hidden = !moved; $('profile').hidden = moved;   // GitHub Pages is not for selling, and has no interest list
  $('movecode').hidden = !('standalone' in navigator);      // only iPhones and iPads have it
 $('movego').onclick = () => window.open('https://dailycalisthenics.app/' + (Log.list().length || Mine.all.length ? '#streak=' + encodeURIComponent(pack()) : ''), '_blank', 'noopener');
 }

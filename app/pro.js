@@ -1,4 +1,4 @@
-// What the Account screen says about the paid Pro version, and the interest list people can join until Pro exists.
+// What the Pro screen says about the paid Pro version, and the interest list people can join until Pro exists.
 // To change the features or the price, edit PRO. The screens follow. The price is saved with each answer.
 const PRO = {
   about: 'A training plan that adapts to you, every week.',
@@ -6,7 +6,7 @@ const PRO = {
   features: [
     ['A plan made for you', 'Each week is set to your level, goal, days and equipment. It gets easier or harder based on how your workouts felt.'],
     ['Monthly longevity check', 'A short test of your balance, leg strength, push-ups and stamina, so you can see how they change.'],
-    ['Skill paths', 'Step-by-step routes to harder moves, such as a one-leg squat.'],
+    ['Skill paths', 'Step-by-step routes to a goal, such as longevity or a one-leg squat.'],
     ['Your workouts on every phone', 'Your history and streak are backed up and follow you, even if you lose your phone.'],
     ['Progress over time', 'See how far each exercise has moved up over the months.'],
     ['Integrated exercise requests', 'Ask for a new exercise right in the app. You don\'t need a GitHub account.']
