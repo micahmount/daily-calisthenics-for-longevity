@@ -19,7 +19,7 @@ test('every move in every workout has a figure to draw', () => {
 test('the install details point to files that exist', () => {
   const m = JSON.parse(readFileSync(dist + 'manifest.webmanifest', 'utf8'));
   expect(m.id).toBe('./');                           // changing it makes phones treat this as a different app
-  expect(m.short_name).toBe('DCL');
+  expect(m.short_name).toBe('Workout');
   for (const { src } of [...m.icons, ...m.screenshots]) expect(existsSync(dist + src), src).toBe(true);
 });
 

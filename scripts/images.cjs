@@ -1,22 +1,28 @@
-// Draws the DCL icons and the install screenshots into app/. Run: npm run images
-const { chromium } = require('@playwright/test'), fs = require('fs'), dir = require('path').join(__dirname, '../app/');
+// Draws the icons and the install screenshots into app/. Run: npm run images
+// When the icon's look changes, also change its file names here, in index.html and in the manifest: Chrome only offers the new
+// icon to people who already installed the app when the address of the icon is new.
+const { chromium } = require('@playwright/test'), dir = require('path').join(__dirname, '../app/');
 (async () => {
-  const b = await chromium.launch(), font = fs.readFileSync(dir + 'barlow-condensed-700.woff2').toString('base64');
-  // size of the lettering as a share of the icon; the maskable one stays inside Android's safe circle
-  for (const [name, w, width] of [['icon-192', 192, .8], ['icon-512', 512, .8], ['icon-180', 180, .76], ['icon-mask-512', 512, .62]]) {
+  const b = await chromium.launch(), page = 'file://' + dir + 'index.html';
+  // height of the figure as a share of the icon; the maskable one stays inside Android's safe circle
+  for (const [name, w, tall] of [['figure-192', 192, .78], ['figure-512', 512, .78], ['figure-180', 180, .74], ['figure-mask-512', 512, .64]]) {
     const p = await b.newPage({ viewport: { width: w, height: w } });
-    await p.setContent(`<style>@font-face{font-family:B;font-weight:700;src:url(data:font/woff2;base64,${font})}body{margin:0;background:#ffd21f}</style><canvas width="${w}" height="${w}" style="display:block"></canvas>`);
-    await p.evaluate(async ([w, width]) => {
-      await document.fonts.load('700 100px B');
-      const c = document.querySelector('canvas').getContext('2d'); c.fillStyle = '#17140a'; c.font = '700 100px B';
-      let m = c.measureText('DCL'); c.font = `700 ${100 * w * width / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight)}px B`; m = c.measureText('DCL');
-      c.fillText('DCL', (w + m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, (w + m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
-    }, [w, width]);
+    await p.goto(page);
+    await p.evaluate(tall => {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), g = document.createElementNS(svg.namespaceURI, 'g');
+      document.body.style.cssText = 'margin:0;background:#ffd21f;color:#17140a'; document.body.replaceChildren(svg);
+      svg.setAttribute('class', 'fig'); svg.style.cssText = 'width:100vw;height:100vh';
+      draw(svg, 'knees', 0); svg.querySelector('line').remove();   // the first line is the floor
+      g.append(...svg.childNodes); svg.append(g);
+      const all = [...g.children].map(e => { const q = e.getBBox(), h = (+e.getAttribute('stroke-width') || 0) / 2; return [q.x - h, q.y - h, q.x + q.width + h, q.y + q.height + h]; });
+      const x0 = Math.min(...all.map(a => a[0])), y0 = Math.min(...all.map(a => a[1])), x1 = Math.max(...all.map(a => a[2])), y1 = Math.max(...all.map(a => a[3])), size = (y1 - y0) / tall;
+      svg.setAttribute('viewBox', [(x0 + x1 - size) / 2, (y0 + y1 - size) / 2, size, size].join(' '));
+    }, tall);
     await p.screenshot({ path: dir + name + '.png' });
   }
   for (const i of [1, 2]) {
     const p = await b.newPage({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2 });
-    await p.goto('file://' + dir + 'index.html');
+    await p.goto(page);
     if (i === 2) { await p.click('#go'); for (let k = 0; k < 3; k++) await p.click('#skip'); await p.waitForTimeout(3600); }
     await p.screenshot({ path: dir + `shot-${i}.png` });
   }
