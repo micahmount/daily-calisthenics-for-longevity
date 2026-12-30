@@ -1,4 +1,4 @@
-# Daily calisthenics for longevity
+# Daily Calisthenics
 
 **Stick with it.**
 
