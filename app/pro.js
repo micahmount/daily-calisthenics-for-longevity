@@ -5,9 +5,11 @@ const PRO = {
   year: '$29.99 a year', month: '$4.99 a month',
   features: [
     ['A plan made for you', 'Each week is set to your level, goal, days and equipment. It gets easier or harder based on how your workouts felt.'],
-    ['Your workouts on every phone', 'Your history and streak follow you, even if you lose your phone.'],
+    ['Monthly longevity check', 'A short test of your balance, leg strength, push-ups and stamina, so you can see how they change.'],
+    ['Skill paths', 'Step-by-step routes to harder moves, such as a one-leg squat.'],
+    ['Your workouts on every phone', 'Your history and streak are backed up and follow you, even if you lose your phone.'],
     ['Progress over time', 'See how far each exercise has moved up over the months.'],
-    ['Exercise requests in the app', 'Ask for a new exercise without a GitHub account.']
+    ['Exercise requests in your name', 'Ask for a new exercise in the app, without a GitHub account.']
   ]
 };
 // Nothing is sent until someone joins, and then only their email address, their answer and the price they saw.
