@@ -458,7 +458,7 @@ test('the installed app on an iPhone does not ask', async ({ page, open }) => {
 });
 
 test("Android is asked by the app first, and a yes opens the phone's own window", async ({ page, open }, info) => {
-  await page.addInitScript(() => Object.defineProperty(navigator, 'maxTouchPoints', { value: 0 }));   // never an iPhone, whatever the engine has
+  await page.addInitScript(() => { delete Navigator.prototype.standalone; });   // never an iPhone, whatever the engine has
   await open({ asks: true });
   await expect(page.locator('#ask')).toBeHidden();       // nothing to offer until the browser says it can install
   const can = () => page.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = (window.asked || 0) + 1; }; dispatchEvent(e); });

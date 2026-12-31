@@ -11,7 +11,7 @@ const moved = location.hostname === 'micahmount.github.io';
 // Android hands over an event that opens its install window, but only after a tap. iPhones and iPads have nothing like it, so
 // there the app shows the steps. Either way it asks by itself when opened in a browser, and again 7 and 30 days after a no.
 const KEY = 'workout-install', WAIT = [7, 30], sheet = $('ask');
-const apple = 'standalone' in navigator && navigator.maxTouchPoints > 0;      // Safari on a Mac has no touch screen
+const apple = 'standalone' in navigator && (/iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.maxTouchPoints > 0);      // iPads say they are Macs, but Macs have no touch screen
 const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 let ask, no = {};
 try { no = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
