@@ -352,6 +352,28 @@ test('no equipment is a choice of its own', async ({ page, open }) => {
   expect(await gear()).toBeUndefined();
 });
 
+test('the bottom of the profile says it is saved, only when it is, and leads back to today', async ({ page, open }) => {
+  await open();
+  const saved = page.locator('#mesaved');
+  await page.tap('#more'); await page.tap('#settings'); await page.tap('[data-go=profile]'); await page.tap('#me-units-us');
+  await expect(saved).toContainText('Nothing filled in yet');
+  await page.fill('#who', 'Zoë');
+  await expect(saved).toHaveText('Your profile has been saved.');
+  await page.fill('#born', '85'); await page.fill('#inch', '15');
+  await expect(saved).toContainText('Not saved yet: your birth year and height.');
+  await page.fill('#born', '1985'); await page.fill('#ft', '5'); await page.fill('#inch', '11');
+  await expect(saved).toHaveText('Your profile has been saved.');
+  await page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('full'); }; });
+  await page.fill('#who', 'Zoë Z');
+  await expect(saved).toContainText("didn't let the app save");
+  await page.reload(); await page.tap('#more'); await page.tap('#profile');
+  await expect(saved).toHaveText('Your profile has been saved.');
+  await page.tap('#meend button');
+  await expect(page.locator('#home')).toBeVisible(); await expect(page.locator('#lib')).toBeHidden();
+  await page.tap('#more'); await page.tap('#profile'); await page.tap('[data-me=clear]'); await page.tap('[data-me=clear]');
+  await expect(saved).toContainText('Nothing filled in yet');
+});
+
 test('a damaged profile keeps only what makes sense', async ({ page, open }) => {
   await open();
   const clean = x => page.evaluate(x => Profile.clean(x), x);

@@ -387,7 +387,8 @@ Object.assign(screens, {
       options('goal', 'Main goal', Profile.GOALS) + effect(Fit.GOAL[me.goal]) + options('level', 'Where you are now', Profile.LEVELS) + effect(Fit.LEVEL[me.level]) + options('gear', 'Equipment you have', Profile.GEAR) + says(me.gear && (me.gear.includes('none') ? 'Every move works without equipment.' : 'No moves use equipment yet, so this changes nothing for now.')) +
       `<h2 id="l-avoid">Injuries or moves to avoid</h2><textarea id="avoid" aria-labelledby="l-avoid" maxlength="300">${esc(me.avoid || '')}</textarea><p id="outs" role="status">${esc(outs())}</p>
       <p class="note">Changes save as you type. To take everything to another phone, use the backup below.</p>
-      <div class="acts"><button data-me="clear">Clear my profile</button></div><div id="here"></div>`];
+      <div class="acts"><button data-me="clear">Clear my profile</button></div><div id="here"></div>
+      <div id="meend"><p id="mesaved"></p><button class="solid" data-go="home">Back to today</button></div>`];
   },
   settings: () => ['<h1>Settings</h1>', `<div class="opts">${setting('fitted', 'Fit workouts to my profile', !S.nofit)}${setting('snd', 'Sound', S.sound)}${setting('voice', 'Say the exercise names', S.voice, !S.sound)}</div>
     <p class="note">Fitting uses the level, goal and injuries in your profile. If you hear nothing, turn up your phone's media volume.</p>
@@ -413,11 +414,20 @@ const typed = id => {
   const [f, i] = ['ft', 'inch'].map(x => $(x).value.trim());                  // inches may be left out, feet may not
   return { cm: f === '' && i === '' ? undefined : /^\d$/.test(f) && /^\d*$/.test(i) && +i < 12 ? (f * 12 + +i) * 2.54 : NaN };
 };
+// The last line of the profile. It only says saved about what really was.
+const LOOK = { born: 'birth year', cm: 'height', kg: 'weight' };
+function saySaved() {
+  if (!$('mesaved')) return;
+  const off = [['born', 'born'], [Profile.metric ? 'cm' : 'ft', 'cm'], ['kg', 'kg']].filter(([id, k]) => typed(id)[k] !== undefined && !(k in Profile.me)).map(([, k]) => LOOK[k]);
+  $('mesaved').textContent = Profile.failed ? "This phone didn't let the app save your profile." : off.length ? `Not saved yet: your ${off.join(' and ')}. Check what you typed above.`
+    : Profile.filled ? 'Your profile has been saved.' : 'Nothing filled in yet. What you add is saved right away.';
+}
 $('lib').addEventListener('input', e => {
   const { id, value } = e.target;
   if (id === 'who') Profile.save({ name: value });
   else if (id === 'avoid') { Profile.save({ avoid: value }); $('outs').textContent = outs(); }
   else if (['born', 'cm', 'kg', 'ft', 'inch'].includes(id)) { Profile.save(typed(id)); $(`bad-${id === 'ft' || id === 'inch' ? 'cm' : id}`).textContent = ''; }
+  saySaved();
 });
 $('lib').addEventListener('change', e => {
   const { id, checked } = e.target;
@@ -443,7 +453,7 @@ const backup = $('backup');                          // one element that moves i
 function renderLib() {
   const here = trail[trail.length - 1], { go, id } = here, [top, list] = screens[go](id), from = trail[trail.length - 2];
   $('ltop').innerHTML = (from ? `<button id="up">${here.go === 'choose' ? 'Done' : `Back to ${from.go === 'home' ? 'today' : from.go}`}</button>` : '') + top;
-  backup.remove(); $('llist').innerHTML = list; $('here')?.replaceWith(backup);
+  backup.remove(); $('llist').innerHTML = list; $('here')?.replaceWith(backup); saySaved();
   for (const v of $('lib').querySelectorAll('svg[data-p]')) draw(v, v.dataset.p, 1);
 }
 function openLib(go, id) {
@@ -481,6 +491,7 @@ $('lib').onclick = e => {
   const b = e.target.closest('button'), here = trail[trail.length - 1]; if (!b) return;
   if (b.id === 'up') { trail.pop(); if (trail[trail.length - 1].go === 'home') { trail = []; return home(); } renderLib(); scrollTo(0, trail[trail.length - 1].at || 0); }
   else if (b.id === 'lgo') { pick(workoutById(b.dataset.id)); picked = true; store.set(); start(); }
+  else if (b.dataset.go === 'home') { trail = []; home(); }
   else if (b.dataset.go) { if (b.dataset.go === 'choose') focusOn = b.dataset.id === 'work' ? '' : 'Warm-up and stretch'; openLib(b.dataset.go, b.dataset.id); }
   else if (b.dataset.me) choose(b);
   else if (b.dataset.act) act(b, here);
