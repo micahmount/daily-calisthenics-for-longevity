@@ -11,6 +11,12 @@
   "fitness",
   "health"
  ],
+ "related_applications": [
+  {
+   "platform": "webapp",
+   "url": "manifest.webmanifest"
+  }
+ ],
  "icons": [
   {
    "src": "figure-192.png",

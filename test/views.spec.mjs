@@ -48,8 +48,8 @@ for (const w of library.WORKOUTS) for (const level of ['easier', 'standard']) te
   expect(wrong).toEqual({});
 });
 
-test('the install steps fit', async ({ page, open }, info) => {
-  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: false, configurable: true }));
+for (const phone of ['iPhone', 'Android']) test(`the install steps fit, ${phone}`, async ({ page, open }, info) => {
+  await page.addInitScript(p => Object.defineProperty(navigator, 'userAgent', { value: p }), phone);
   await open({ asks: true, saved: { all: { w1799990000000: entry('2027-01-12') } } });
   await expect(page.locator('#ask')).toBeVisible();
   await shot(page, info, 'install');

@@ -8,25 +8,26 @@ navigator.storage?.persist?.().catch(() => {});
 const moved = location.hostname === 'micahmount.github.io';
 
 // ---------- install ----------
-// Android hands over an event that opens its install window, but only after a tap. iPhones and iPads have nothing like it, so
-// there the app shows the steps. Either way it asks by itself when opened in a browser, and again 7 and 30 days after a no.
-const KEY = 'workout-install', WAIT = [7, 30], sheet = $('ask');
-const apple = 'standalone' in navigator && (/iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.maxTouchPoints > 0);      // iPads say they are Macs, but Macs have no touch screen
-const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+// The app asks by itself when opened in a browser, and again 7 and 30 days after a no. Chrome can open the phone's own install
+// window, but only offers that (beforeinstallprompt) once someone has tapped the page and looked at it for 30 seconds, and
+// iPhones never do. So the app doesn't wait for it: until it comes, people see the steps.
+const KEY = 'workout-install', WAIT = [7, 30], sheet = $('ask'), ua = navigator.userAgent;
+const apple = /iPhone|iPad|iPod/.test(ua) || /Mac/.test(ua) && navigator.maxTouchPoints > 0;      // iPads say they are Macs, but Macs have no touch screen
+const android = /Android/.test(ua);
+const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 let ask, no = {};
 try { no = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
 const due = () => !no.times || Date.now() > no.at + WAIT[no.times - 1] * 864e5;      // past the end of WAIT this is never true
-const offer = () => {
-  if (sheet.open) return;
-  $('askgo').hidden = apple; $('asksteps').hidden = !apple;
-  $('askcode').hidden = !Log.list().length && !Mine.all.length && !Profile.filled; $('askmsg').hidden = true;
-  sheet.showModal();
+const fill = () => {
+  $('askgo').hidden = !ask; $('askapple').hidden = !apple; $('askandroid').hidden = apple || !!ask;
+  $('askcode').hidden = !apple || !Log.list().length && !Mine.all.length && !Profile.filled;
 };
+const offer = () => { if (sheet.open) return; fill(); $('askmsg').hidden = true; sheet.showModal(); };
 const ready = () => { $('install').hidden = false; if (due() && !$('home').hidden) offer(); };
-const install = async () => { const e = ask; ask = null; $('install').hidden = true; await e?.prompt(); };
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (moved) return; ask = e; ready(); });
+const install = async () => { const e = ask; ask = null; $('install').hidden = !android; await e?.prompt(); };
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (moved) return; ask = e; if (sheet.open) fill(); ready(); });
 addEventListener('appinstalled', () => { $('install').hidden = true; sheet.close(); });
-$('install').onclick = () => apple ? offer() : install();
+$('install').onclick = () => ask ? install() : offer();
 $('askgo').onclick = () => { sheet.close(); install(); };
 $('asklater').onclick = () => sheet.close();
 sheet.addEventListener('close', () => { no = { times: (no.times || 0) + 1, at: Date.now() }; try { localStorage.setItem(KEY, JSON.stringify(no)); } catch {} });
@@ -35,6 +36,8 @@ $('askcopy').onclick = async () => {
   try { await navigator.clipboard.writeText(pack()); $('askmsg').textContent = 'Code copied. Keep it private: it includes your profile.'; }
   catch { $('askmsg').textContent = "Copying didn't work. Use Copy my code at the bottom of More, Profile."; }
 };
+// Chrome on Android can tell whether the app is on the phone already, through related_applications in the manifest.
+const present = async () => { try { return (await navigator.getInstalledRelatedApps?.())?.length > 0; } catch { return false; } };
 
 // ---------- Android back button: go back a library screen; in a workout, pause first, then leave ----------
 const away = () => $('home').hidden;
@@ -81,7 +84,7 @@ const fromLink = () => {
 fromLink(); addEventListener('hashchange', fromLink);
 
 // ---------- the move: the part after # stays in the browser and is never sent to a server ----------
-if (apple && !installed && !moved) ready();      // down here, so that workouts from a link count as saved
+if ((apple || android) && !standalone && !moved) present().then(yes => yes || ready());      // down here, so that workouts from a link count as saved
 $('moved').hidden = !moved; $('movecode').hidden = !('standalone' in navigator);      // only iPhones and iPads have it
 $('movego').onclick = () => window.open('https://dailycalisthenics.app/app/' + (Log.list().length || Mine.all.length ? '#streak=' + encodeURIComponent(pack()) : ''), '_blank', 'noopener');
 }
