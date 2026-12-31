@@ -23,7 +23,7 @@ const fill = () => {
   $('askcode').hidden = !apple || !Log.list().length && !Mine.all.length && !Profile.filled;
 };
 const offer = () => { if (sheet.open) return; fill(); $('askmsg').hidden = true; sheet.showModal(); };
-const ready = () => { $('install').hidden = false; if (due() && !$('home').hidden) offer(); };
+const ready = () => { $('install').hidden = false; if (due() && !$('home').hidden && !$('care').open) offer(); };
 const install = async () => { const e = ask; ask = null; $('install').hidden = !android; await e?.prompt(); };
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (moved) return; ask = e; if (sheet.open) fill(); ready(); });
 addEventListener('appinstalled', () => { $('install').hidden = true; sheet.close(); });
@@ -82,6 +82,8 @@ const fromLink = () => {
   $('hello').hidden = !r || !added(r); $('hello').textContent = r && added(r) ? `Added ${added(r)}.` : '';
 };
 fromLink(); addEventListener('hashchange', fromLink);
+// The landing page links to the health notice, which is at the top of About.
+if (location.hash === '#safety') { history.replaceState(null, '', location.pathname); $('about').click(); }
 
 // ---------- the move: the part after # stays in the browser and is never sent to a server ----------
 if ((apple || android) && !standalone && !moved) present().then(yes => yes || ready());      // down here, so that workouts from a link count as saved

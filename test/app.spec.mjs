@@ -282,6 +282,33 @@ test('a profile is saved on the phone, moves over in the backup code, and can be
   expect(sent).toEqual([]);
 });
 
+test('the health notice comes before the first workout, once, and stays in About', async ({ page, open }) => {
+  await open({ notice: true });
+  await page.tap('#go');
+  await expect(page.locator('#care')).toBeVisible(); await expect(page.locator('#run')).toBeHidden();
+  await page.tap('#carelater');
+  await expect(page.locator('#care')).toBeHidden(); await expect(page.locator('#home')).toBeVisible();
+  await page.tap('[data-t=workouts]'); await page.tap('[data-id=legs-10]'); await page.tap('#lgo');      // a no is not remembered
+  await expect(page.locator('#care')).toContainText('not medical advice');
+  await page.tap('#careok');
+  await expect(page.locator('#run')).toBeVisible();
+  await page.reload(); await page.tap('#go');
+  await expect(page.locator('#run')).toBeVisible(); await expect(page.locator('#care')).toBeHidden();
+  await page.tap('#end'); await page.tap('#more'); await page.tap('#about');
+  await expect(page.locator('#llist')).toContainText(await page.evaluate(() => document.querySelector('#caretext p').textContent));
+  await expect(page.locator('#llist')).toContainText("can't tell whether an exercise is safe for you");
+});
+
+test('the link from the landing page opens the health notice, without the install panel over it', async ({ page, open }) => {
+  await iphone(page, false);
+  await open({ path: '#safety', asks: true });
+  await expect(page.locator('#llist h2').first()).toHaveText('Health and safety');
+  await expect(page.locator('#ask')).toBeHidden();
+  expect(page.url()).not.toContain('#');
+  await page.goBack();
+  await expect(page.locator('#home')).toBeVisible();
+});
+
 test('the settings are saved, and names are only spoken with the sound on', async ({ page, open }) => {
   await open();
   await page.tap('#more'); await page.tap('#settings');
