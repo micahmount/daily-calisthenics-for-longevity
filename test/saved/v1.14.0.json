@@ -1,0 +1,211 @@
+{
+  "storage": {
+    "workout-care": 1,
+    "workout-log": {
+      "all": {
+        "w1799658305203": {
+          "day": "2027-01-11",
+          "workout": "core-5",
+          "len": 5,
+          "done": 8,
+          "of": 8,
+          "feel": "right"
+        },
+        "w1799745005112": {
+          "day": "2027-01-12",
+          "workout": "legs-10",
+          "len": 10,
+          "done": 16,
+          "of": 16,
+          "feel": "right"
+        },
+        "w1799572000321": {
+          "day": "2027-01-10",
+          "workout": "yoga-10",
+          "len": 10,
+          "done": 14,
+          "of": 14,
+          "feel": "easy"
+        }
+      }
+    },
+    "workout-mine": [
+      {
+        "id": "my-1799900000001",
+        "name": "Séance 💪",
+        "blocks": [
+          {
+            "kind": "warm",
+            "rounds": 1,
+            "work": 25,
+            "rest": 0,
+            "exercises": [
+              "highKnees",
+              "deadBug",
+              "plank",
+              "birdDog",
+              "sidePlank"
+            ]
+          },
+          {
+            "kind": "work",
+            "rounds": 3,
+            "work": 40,
+            "rest": 15,
+            "exercises": [
+              "squat",
+              "lunge",
+              "calf",
+              "bridge",
+              "pushUp",
+              "snowAngel",
+              "pike",
+              "marchCircles",
+              "kneeLifts",
+              "march",
+              "hipCircles",
+              "halfSquats",
+              "armCircles",
+              "marchPunch",
+              "catCow"
+            ]
+          },
+          {
+            "kind": "cool",
+            "rounds": 1,
+            "work": 60,
+            "rest": 5,
+            "exercises": [
+              "wallPush",
+              "thigh",
+              "child"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "my-1799900000002",
+        "name": "Stretches",
+        "blocks": [
+          {
+            "kind": "cool",
+            "rounds": 1,
+            "work": 40,
+            "rest": 5,
+            "exercises": [
+              "calfStretch",
+              "hamstring",
+              "hipFlexor",
+              "figureFour",
+              "butterfly",
+              "spinalTwist",
+              "cobra",
+              "sideBend",
+              "shoulderStretch",
+              "chestStretch",
+              "downDog",
+              "forwardFold",
+              "warrior",
+              "tree",
+              "finalRest"
+            ]
+          }
+        ]
+      }
+    ],
+    "workout-profile": {
+      "name": "Zoë Sample",
+      "born": 1985,
+      "cm": 180.3,
+      "kg": 74.8,
+      "goal": "strong",
+      "level": "back",
+      "avoid": "Left knee",
+      "gear": [
+        "bar",
+        "bands"
+      ],
+      "units": "us"
+    },
+    "workout-timer": {
+      "sound": true,
+      "voice": true,
+      "std": {
+        "armCircles": true,
+        "marchPunch": true,
+        "catCow": true,
+        "wallPush": true,
+        "pushUp": true,
+        "snowAngel": true,
+        "pike": true,
+        "deadBug": true,
+        "bridge": true,
+        "hipCircles": true
+      },
+      "workout": "upper-15",
+      "kept": {
+        "reason": "[\"strong\",\"Left knee\"]",
+        "ids": [
+          "catCow"
+        ]
+      },
+      "draft": {
+        "id": "my-1799745005876",
+        "name": "Half done",
+        "blocks": [
+          {
+            "kind": "warm",
+            "rounds": 1,
+            "work": 30,
+            "rest": 0,
+            "exercises": [
+              "marchCircles",
+              "march"
+            ],
+            "was": [
+              null,
+              {
+                "id": "kneeLifts",
+                "why": "it uses your knees"
+              }
+            ]
+          },
+          {
+            "kind": "work",
+            "rounds": 2,
+            "work": 30,
+            "rest": 10,
+            "exercises": [
+              "marchPunch",
+              "deadBug",
+              "bridge"
+            ],
+            "was": [
+              {
+                "id": "highKnees",
+                "why": "it uses your knees"
+              },
+              null,
+              {
+                "id": "plank",
+                "why": "it uses your knees"
+              }
+            ]
+          },
+          {
+            "kind": "cool",
+            "rounds": 1,
+            "work": 30,
+            "rest": 0,
+            "exercises": []
+          }
+        ]
+      }
+    }
+  },
+  "code": "eyJ3MTc5OTY1ODMwNTIwMyI6eyJkYXkiOiIyMDI3LTAxLTExIiwid29ya291dCI6ImNvcmUtNSIsImxlbiI6NSwiZG9uZSI6OCwib2YiOjgsImZlZWwiOiJyaWdodCJ9LCJ3MTc5OTc0NTAwNTExMiI6eyJkYXkiOiIyMDI3LTAxLTEyIiwid29ya291dCI6ImxlZ3MtMTAiLCJsZW4iOjEwLCJkb25lIjoxNiwib2YiOjE2LCJmZWVsIjoicmlnaHQifSwidzE3OTk1NzIwMDAzMjEiOnsiZGF5IjoiMjAyNy0wMS0xMCIsIndvcmtvdXQiOiJ5b2dhLTEwIiwibGVuIjoxMCwiZG9uZSI6MTQsIm9mIjoxNCwiZmVlbCI6ImVhc3kifSwibWluZSI6W3siaWQiOiJteS0xNzk5OTAwMDAwMDAxIiwibmFtZSI6IlNcdTAwZTlhbmNlIFx1ZDgzZFx1ZGNhYSIsImJsb2NrcyI6W3sia2luZCI6Indhcm0iLCJyb3VuZHMiOjEsIndvcmsiOjI1LCJyZXN0IjowLCJleGVyY2lzZXMiOlsiaGlnaEtuZWVzIiwiZGVhZEJ1ZyIsInBsYW5rIiwiYmlyZERvZyIsInNpZGVQbGFuayJdfSx7ImtpbmQiOiJ3b3JrIiwicm91bmRzIjozLCJ3b3JrIjo0MCwicmVzdCI6MTUsImV4ZXJjaXNlcyI6WyJzcXVhdCIsImx1bmdlIiwiY2FsZiIsImJyaWRnZSIsInB1c2hVcCIsInNub3dBbmdlbCIsInBpa2UiLCJtYXJjaENpcmNsZXMiLCJrbmVlTGlmdHMiLCJtYXJjaCIsImhpcENpcmNsZXMiLCJoYWxmU3F1YXRzIiwiYXJtQ2lyY2xlcyIsIm1hcmNoUHVuY2giLCJjYXRDb3ciXX0seyJraW5kIjoiY29vbCIsInJvdW5kcyI6MSwid29yayI6NjAsInJlc3QiOjUsImV4ZXJjaXNlcyI6WyJ3YWxsUHVzaCIsInRoaWdoIiwiY2hpbGQiXX1dfSx7ImlkIjoibXktMTc5OTkwMDAwMDAwMiIsIm5hbWUiOiJTdHJldGNoZXMiLCJibG9ja3MiOlt7ImtpbmQiOiJjb29sIiwicm91bmRzIjoxLCJ3b3JrIjo0MCwicmVzdCI6NSwiZXhlcmNpc2VzIjpbImNhbGZTdHJldGNoIiwiaGFtc3RyaW5nIiwiaGlwRmxleG9yIiwiZmlndXJlRm91ciIsImJ1dHRlcmZseSIsInNwaW5hbFR3aXN0IiwiY29icmEiLCJzaWRlQmVuZCIsInNob3VsZGVyU3RyZXRjaCIsImNoZXN0U3RyZXRjaCIsImRvd25Eb2ciLCJmb3J3YXJkRm9sZCIsIndhcnJpb3IiLCJ0cmVlIiwiZmluYWxSZXN0Il19XX1dLCJwcm9maWxlIjp7Im5hbWUiOiJab1x1MDBlYiBTYW1wbGUiLCJib3JuIjoxOTg1LCJjbSI6MTgwLjMsImtnIjo3NC44LCJnb2FsIjoic3Ryb25nIiwibGV2ZWwiOiJiYWNrIiwiYXZvaWQiOiJMZWZ0IGtuZWUiLCJnZWFyIjpbImJhciIsImJhbmRzIl0sInVuaXRzIjoidXMifX0=",
+  "shows": [
+    "3 day streak",
+    "Start 15 minutes"
+  ]
+}

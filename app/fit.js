@@ -16,7 +16,8 @@ const Fit = {
     ['punch(es|ing)?', 'marchPunch'], ['hip circles?', 'hipCircles'], ['arm circles?', 'armCircles marchCircles'], ['cat ?cows?', 'catCow'], ['child ?s? pose', 'child'], ['(thigh|quads?) stretch(es)?', 'thigh'],
     ['cal(f|ves) stretch(es)?', 'calfStretch'], ['hamstrings? stretch(es)?', 'hamstring'], ['(kneeling )?hip( flexors?)? stretch(es)?', 'hipFlexor'], ['figure (four|4)s?( stretch(es)?)?', 'figureFour'],
     ['butterfl(y|ies)( stretch(es)?)?', 'butterfly'], ['((lying|spinal) )?twist(s|ing)?', 'spinalTwist'], ['cobras?( stretch(es)?)?', 'cobra'], ['side bend(s|ing)?', 'sideBend'],
-    ['shoulders? stretch(es)?', 'shoulderStretch'], ['chest stretch(es)?', 'chestStretch']
+    ['shoulders? stretch(es)?', 'shoulderStretch'], ['chest stretch(es)?', 'chestStretch'],
+    ['down(ward)?( facing)? dogs?', 'downDog'], ['forward (fold|bend)(s|ing)?', 'forwardFold'], ['warriors?( (pose|two|2|ii))?', 'warrior'], ['tree( pose)?', 'tree'], ['final rest|corpse pose|savasana', 'finalRest']
   ],
   // Body parts people may name, and what exercises.js calls them.
   PARTS: [

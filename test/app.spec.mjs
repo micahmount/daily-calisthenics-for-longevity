@@ -18,8 +18,10 @@ test('the libraries are complete', () => {
     for (const s of stepsOf(w)) expect(s.sec, `bad step in ${w.id}`).toBeGreaterThan(0);
     expect(w.name && w.about && minutesOf(w)).toBeTruthy();
   }
+  // The start screen and the landing page promise 5, 10 and 15 minutes, so a move added to a daily workout needs time taken from elsewhere.
+  expect(WORKOUTS.filter(w => w.daily).map(w => stepsOf(w).reduce((sum, s) => sum + s.sec, 0))).toEqual([300, 600, 900]);
   // People's saved workouts and settings use these ids.
-  for (const id of ['core-5', 'legs-10', 'upper-15']) expect(WORKOUTS.map(w => w.id)).toContain(id);
+  for (const id of ['core-5', 'legs-10', 'upper-15', 'yoga-10']) expect(WORKOUTS.map(w => w.id)).toContain(id);
   for (const id of ['highKnees', 'deadBug', 'plank', 'squat', 'lunge', 'calf', 'bridge', 'pushUp', 'snowAngel', 'pike', 'birdDog', 'sidePlank']) expect(EXERCISES[id]?.easy, id).toBeTruthy();
 });
 
@@ -387,7 +389,7 @@ test('the text about injuries is read with care', () => {
   expect(out('side planks')).toEqual(['sidePlank']);
   expect(out('High knees')).toEqual(['highKnees']);  // the move, not the body part
   expect(out('Calf raises')).toEqual(['calf']);
-  for (const [t, id] of [['calf stretch', 'calfStretch'], ['Hamstring stretches', 'hamstring'], ['hip flexor stretch', 'hipFlexor'], ['figure four', 'figureFour'], ['twisting', 'spinalTwist'], ['side bends', 'sideBend'], ['shoulder stretch', 'shoulderStretch'], ['chest stretch', 'chestStretch'], ['cobra', 'cobra'], ['butterfly stretch', 'butterfly']]) expect(out(t), t).toEqual([id]);
+  for (const [t, id] of [['calf stretch', 'calfStretch'], ['Hamstring stretches', 'hamstring'], ['hip flexor stretch', 'hipFlexor'], ['figure four', 'figureFour'], ['twisting', 'spinalTwist'], ['side bends', 'sideBend'], ['shoulder stretch', 'shoulderStretch'], ['chest stretch', 'chestStretch'], ['cobra', 'cobra'], ['butterfly stretch', 'butterfly'], ['downward-facing dog', 'downDog'], ['forward bends', 'forwardFold'], ['warrior 2', 'warrior'], ['tree pose', 'tree']]) expect(out(t), t).toEqual([id]);
   for (const t of ['Left knee', 'ACL surgery', 'no squats, knee pain']) expect(out(t), t).toEqual(expect.arrayContaining(['squat', 'lunge', 'highKnees']));
   for (const t of ['', undefined, 'None', 'No injuries', 'no knee problems', 'Getting back into it', 'Handstand', 'constructor']) expect(out(t), String(t)).toEqual([]);
 });

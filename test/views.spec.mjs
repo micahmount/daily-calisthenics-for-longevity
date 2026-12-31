@@ -110,7 +110,7 @@ test('workouts fitted to a profile fit the screen', async ({ page, open }, info)
   await page.locator('#me-goal-weight').scrollIntoViewIfNeeded(); await shot(page, info, 'profile, goal');
   await page.locator('#outs').evaluate(e => e.scrollIntoView({ block: 'center' })); await shot(page, info, 'profile, avoid');
   await page.tap('#up');
-  for (const w of library.WORKOUTS) {
+  for (const w of library.WORKOUTS.filter(w => w.daily)) {
     await page.tap('#pick-' + w.id); expect(await problems(page), w.name).toEqual([]);
     if (w.id === 'legs-10') { await shot(page, info, 'fitted'); await page.locator('.swap').first().scrollIntoViewIfNeeded(); await shot(page, info, 'fitted, moves'); }
   }

@@ -327,7 +327,7 @@ function change(b) {                                 // a tap on one of the buil
 const screens = {
   workouts: () => [`<h1>Workouts</h1><p>Pick one to start, or put together your own.</p>${S.draft ? '' : '<div class="acts"><button class="solid" data-act="new">Build a workout</button></div>'}`,
     (S.draft ? `<h2>Not saved yet</h2><div class="acts"><button data-go="edit" data-id="">Continue ${esc(S.draft.name || 'your workout')}</button><button data-act="discard">Discard it</button></div>` : '') +
-    (Mine.all.length ? `<h2>Yours</h2>${Mine.all.map(listed).join('')}` : '') + (S.draft || Mine.all.length ? '<h2>Daily</h2>' : '') + WORKOUTS.map(plan).map(listed).join('')],
+    (Mine.all.length ? `<h2>Yours</h2>${Mine.all.map(listed).join('')}` : '') + [['Daily', true], ['Anytime', false]].map(([title, on]) => `<h2>${title}</h2>` + WORKOUTS.filter(w => !!w.daily === on).map(plan).map(listed).join('')).join('')],
   workout(id) {
     const w = plan(workoutById(id));
     return [`<h1>${esc(w.name)}</h1><p>${esc(about(w))}</p><button class="solid" id="lgo" data-id="${id}">Start ${count(minutesOf(w), 'minute')}</button>

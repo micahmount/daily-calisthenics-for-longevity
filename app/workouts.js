@@ -4,20 +4,24 @@
 //   work       seconds for each exercise
 //   rest       seconds of rest after each exercise (optional)
 //   rounds     how many times to go through the block (optional)
-// Workouts marked daily take turns on the start screen, in this order.
+// Workouts marked daily take turns on the start screen, in this order. The others are under Anytime on the Workouts screen.
 // Finished workouts are saved with the workout's id, so never change or reuse an id.
 const WORKOUTS = [
   { id: 'core-5', name: 'Core and heart rate', about: 'A quick one that wakes you up and works your middle.', daily: true, blocks: [
     { kind: 'warm', work: 30, exercises: ['marchCircles', 'kneeLifts'] },
     { kind: 'work', rounds: 2, work: 30, rest: 10, exercises: ['highKnees', 'deadBug', 'plank'] }] },
   { id: 'legs-10', name: 'Legs and glutes', about: 'Strength for standing, climbing and balance.', daily: true, blocks: [
-    { kind: 'warm', work: 30, exercises: ['march', 'hipCircles', 'halfSquats'] },
+    { kind: 'warm', work: 20, exercises: ['march', 'hipCircles', 'halfSquats'] },
     { kind: 'work', rounds: 3, work: 30, rest: 10, exercises: ['squat', 'lunge', 'calf', 'bridge'] },
-    { kind: 'cool', work: 30, exercises: ['thigh'] }] },
+    { kind: 'cool', work: 30, exercises: ['thigh', 'hamstring'] }] },
   { id: 'upper-15', name: 'Upper body and core', about: 'Pushing, posture and a steady middle.', daily: true, blocks: [
     { kind: 'warm', work: 30, exercises: ['armCircles', 'marchPunch', 'catCow', 'wallPush'] },
-    { kind: 'work', rounds: 3, work: 35, rest: 15, exercises: ['pushUp', 'snowAngel', 'pike', 'birdDog', 'sidePlank'] },
-    { kind: 'cool', work: 30, exercises: ['child'] }] }
+    { kind: 'work', rounds: 3, work: 35, rest: 10, exercises: ['pushUp', 'snowAngel', 'pike', 'birdDog', 'sidePlank'] },
+    { kind: 'cool', work: 35, exercises: ['chestStretch', 'shoulderStretch', 'child'] }] },
+  { id: 'yoga-10', name: 'Yoga', about: 'Slow poses for flexibility and balance.', blocks: [
+    { kind: 'warm', work: 40, exercises: ['child', 'catCow'] },
+    { kind: 'work', rounds: 2, work: 35, rest: 10, exercises: ['downDog', 'forwardFold', 'warrior', 'tree', 'cobra'] },
+    { kind: 'cool', work: 35, exercises: ['spinalTwist', 'finalRest'] }] }
 ];
 
 // The steps the timer runs, one after the other.
