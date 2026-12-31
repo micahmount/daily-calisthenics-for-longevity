@@ -1,6 +1,6 @@
 // What the app does: whole workouts, the streak, backup codes and offline use.
 import { existsSync, readFileSync } from 'node:fs';
-import { dist, entry, expect, library, test, wait } from './fixtures.mjs';
+import { dist, entry, expect, library, quiet, test, wait } from './fixtures.mjs';
 
 test('the libraries are complete', () => {
   const { EXERCISES, FOCUS, WORKOUTS, POSES, stepsOf, minutesOf } = library;
@@ -218,6 +218,7 @@ test('a streak moves over with a code or a link, and bad codes are refused', asy
 test('the old address hands saved workouts to the new one, and only the old one says the app has moved', async ({ page, context }, info) => {
   const OLD = 'https://micahmount.github.io/daily-calisthenics-for-longevity/', NEW = 'https://dailycalisthenics.app/app/', sent = [];
   for (const base of [OLD, NEW]) await context.route(base + '**', r => { sent.push(r.request().url()); return r.fulfill({ path: dist + (new URL(r.request().url()).href.slice(base.length) || 'index.html') }); });
+  await context.addInitScript(quiet);
   await page.goto(OLD);
   await page.evaluate(e => { Log.save('w1799990000000', e); Mine.save({ id: 'my-1', name: 'Séance 💪', blocks: [{ kind: 'work', rounds: 1, work: 40, rest: 0, exercises: ['squat'] }] }); }, entry('2027-01-12'));
   await expect(page.locator('#moved')).toBeVisible();
@@ -413,6 +414,67 @@ test("people's own workouts keep their moves, whatever the profile says", async 
   await page.tap('#up'); await page.tap('[data-id=legs-10]'); await expect(page.locator('#llist')).not.toContainText('squat');
   await page.tap('[data-act=copy]'); await page.tap('#save');
   await expect(page.locator('#llist')).not.toContainText('squat');
+});
+
+// What an iPhone's browser has and Chrome doesn't. Playwright's WebKit is not a real iPhone, so the tests set it themselves.
+const iphone = (page, standalone) => page.addInitScript(v => Object.defineProperty(navigator, 'standalone', { value: v, configurable: true }), standalone);
+
+test('an iPhone is shown how to install, less often after each no, and the steps stay one tap away', async ({ page, open }, info) => {
+  await iphone(page, false);
+  await open({ asks: true });
+  const sheet = page.locator('#ask'); let now = +new Date(2027, 0, 13, 9);
+  const later = async times => { await page.tap('#asklater'); await page.waitForFunction(n => JSON.parse(localStorage.getItem('workout-install'))?.times === n, times); };   // saved a moment after the sheet closes
+  const days = async n => { await page.clock.setSystemTime(now += n * 864e5); await page.reload(); };
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toContainText('Add to Home Screen');
+  await expect(page.locator('#askgo')).toBeHidden(); await expect(page.locator('#askcode')).toBeHidden();
+  await info.attach('install, iPhone', { body: await page.screenshot(), contentType: 'image/png' });
+  await later(1);
+  await expect(sheet).toBeHidden();
+  await days(6); await expect(page.locator('#install')).toBeVisible(); await expect(sheet).toBeHidden();
+  await days(2); await expect(sheet).toBeVisible();
+  await later(2);
+  await days(29); await expect(sheet).toBeHidden();
+  await days(2); await expect(sheet).toBeVisible();
+  await later(3);
+  await days(400); await expect(sheet).toBeHidden();
+  await page.tap('#install');
+  await expect(sheet).toBeVisible();
+});
+
+test('an iPhone with saved workouts can take them to the installed app', async ({ page, open }) => {
+  await iphone(page, false);
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.copied = t; } } }));
+  await open({ asks: true, saved: { all: { w1799990000000: entry('2027-01-12') } } });
+  await page.tap('#askcopy');
+  await expect(page.locator('#askmsg')).toContainText('Code copied');
+  expect(JSON.parse(atob(await page.evaluate(() => copied)))).toHaveProperty('w1799990000000');
+});
+
+test('the installed app on an iPhone does not ask', async ({ page, open }) => {
+  await iphone(page, true);
+  await open({ asks: true });
+  await expect(page.locator('#install')).toBeHidden(); await expect(page.locator('#ask')).toBeHidden();
+});
+
+test("Android is asked by the app first, and a yes opens the phone's own window", async ({ page, open }, info) => {
+  await page.addInitScript(() => { delete Navigator.prototype.standalone; });   // never an iPhone, whatever the engine has
+  await open({ asks: true });
+  await expect(page.locator('#ask')).toBeHidden();       // nothing to offer until the browser says it can install
+  const can = () => page.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = (window.asked || 0) + 1; }; dispatchEvent(e); });
+  await can();
+  await expect(page.locator('#ask')).toBeVisible(); await expect(page.locator('#asksteps')).toBeHidden();
+  await info.attach('install, Android', { body: await page.screenshot(), contentType: 'image/png' });
+  await page.tap('#askgo');
+  await expect(page.locator('#ask')).toBeHidden(); await expect(page.locator('#install')).toBeHidden();
+  expect(await page.evaluate(() => asked)).toBe(1);
+  await page.reload(); await can();
+  await expect(page.locator('#install')).toBeVisible(); await expect(page.locator('#ask')).toBeHidden();
+  await page.tap('#install');
+  expect(await page.evaluate(() => asked)).toBe(1);
+  await page.reload(); await page.evaluate(() => localStorage.removeItem('workout-install')); await page.reload();
+  await page.tap('[data-t=workouts]'); await page.tap('[data-id=core-5]'); await page.tap('#lgo'); await can();
+  await expect(page.locator('#ask')).toBeHidden();       // never in the middle of a workout
 });
 
 test('the app opens offline, and a new version arrives by the second opening', async ({ page, context, open, server, browserName }) => {

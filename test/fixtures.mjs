@@ -14,6 +14,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/p
 export const library = vm.runInNewContext(['poses', 'exercises', 'mine', 'workouts', 'profile', 'fit'].map(f => readFileSync(`${dist}${f}.js`, 'utf8')).join('\n') +
   ';({ POSES, FOCUS, EXERCISES, WORKOUTS, stepsOf, minutesOf, Profile, Fit })');
 
+// Stops the app from asking to install itself, which would cover the screen.
+export const quiet = () => localStorage.setItem('workout-install', '{"times":9,"at":0}');
+
 export const test = base.extend({
   // edits maps a file name to replaced text, to play a newly published version.
   server: [async ({}, use) => {
@@ -31,8 +34,9 @@ export const test = base.extend({
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));
     page.on('response', r => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
-    await use(async ({ path = '', saved, clock = true } = {}) => {
+    await use(async ({ path = '', saved, clock = true, asks = false } = {}) => {
       if (clock) await page.clock.install({ time: new Date(2027, 0, 13, 9) });
+      if (!asks) await page.addInitScript(quiet);
       if (saved) await page.addInitScript(s => localStorage.getItem('workout-log') ?? localStorage.setItem('workout-log', s), JSON.stringify(saved));
       await page.goto(server.url + path);
       await page.evaluate(() => document.fonts.ready);

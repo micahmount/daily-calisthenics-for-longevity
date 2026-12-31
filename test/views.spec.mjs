@@ -48,6 +48,16 @@ for (const w of library.WORKOUTS) for (const level of ['easier', 'standard']) te
   expect(wrong).toEqual({});
 });
 
+test('the install steps fit', async ({ page, open }, info) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: false, configurable: true }));
+  await open({ asks: true, saved: { all: { w1799990000000: entry('2027-01-12') } } });
+  await expect(page.locator('#ask')).toBeVisible();
+  await shot(page, info, 'install');
+  expect(await problems(page)).toEqual([]);
+  await page.locator('#asklater').scrollIntoViewIfNeeded();
+  await expect(page.locator('#asklater')).toBeInViewport({ ratio: 1 });
+});
+
 test('the finish screen fits', async ({ page, open }, info) => {
   await open();
   await page.tap('#go');

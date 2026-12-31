@@ -18,8 +18,8 @@ A free workout app for your phone: follow along with 5, 10 or 15 minutes of body
 
 ## Install it
 
-- **Android:** open the link in Chrome and tap **Install on this phone**, or choose **Add to Home screen** in Chrome's menu.
-- **iPhone:** open the link in Safari, tap **Share**, then **Add to Home Screen**.
+- **Android:** open the link in Chrome and tap **Install** when the app asks, or choose **Add to Home screen** in Chrome's menu.
+- **iPhone:** open the link in Safari, tap **Share** (behind the three dots on newer versions), then **Add to Home Screen**. The app shows these steps too.
 
 The app sends nothing about you.
 
