@@ -5,6 +5,7 @@ const Profile = {
   LEVELS: { fresh: 'New to exercise', back: 'Getting back into it', active: 'Already active' },
   GEAR: { none: 'No equipment', bar: 'Pull-up bar', bands: 'Resistance bands', weights: 'Dumbbells', bench: 'Bench or sturdy chair' },
   me: {},
+  failed: false,                                     // true when the phone refused the last save
   // Keeps only what makes sense. Height is in centimeters and weight in kilograms, whatever units are shown.
   clean(x) {
     const y = {}, num = (k, lo, hi) => { if (typeof x[k] === 'number' && x[k] >= lo && x[k] <= hi) y[k] = Math.round(x[k] * 10) / 10; };
@@ -20,9 +21,9 @@ const Profile = {
   load() { try { Profile.me = Profile.clean(JSON.parse(localStorage.getItem('workout-profile'))); } catch { Profile.me = {}; } },
   save(changes) {
     Profile.me = Profile.clean({ ...Profile.me, ...changes });
-    try { localStorage.setItem('workout-profile', JSON.stringify(Profile.me)); } catch {}
+    try { localStorage.setItem('workout-profile', JSON.stringify(Profile.me)); Profile.failed = false; } catch { Profile.failed = true; }
   },
-  clear() { Profile.me = {}; try { localStorage.removeItem('workout-profile'); } catch {} },
+  clear() { Profile.me = {}; Profile.failed = false; try { localStorage.removeItem('workout-profile'); } catch {} },
   // Whether anything is filled in. The units alone don't count.
   get filled() { return Object.keys(Profile.me).some(k => k !== 'units'); },
   get metric() { return Profile.me.units ? Profile.me.units === 'metric' : !/-(US|LR|MM)$/i.test(navigator.language || 'en-US') && navigator.language !== 'en'; },
