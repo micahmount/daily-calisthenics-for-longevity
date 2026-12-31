@@ -1,0 +1,149 @@
+{
+  "storage": {
+    "workout-log": {
+      "all": {
+        "w1799658305145": {
+          "day": "2027-01-11",
+          "workout": "core-5",
+          "len": 5,
+          "done": 8,
+          "of": 8,
+          "feel": "right"
+        },
+        "w1799745005096": {
+          "day": "2027-01-12",
+          "workout": "legs-10",
+          "len": 10,
+          "done": 16,
+          "of": 16,
+          "feel": "right"
+        }
+      }
+    },
+    "workout-mine": [
+      {
+        "id": "my-1799900000001",
+        "name": "Séance 💪",
+        "blocks": [
+          {
+            "kind": "warm",
+            "rounds": 1,
+            "work": 25,
+            "rest": 0,
+            "exercises": [
+              "highKnees",
+              "deadBug",
+              "plank",
+              "birdDog",
+              "sidePlank"
+            ]
+          },
+          {
+            "kind": "work",
+            "rounds": 3,
+            "work": 40,
+            "rest": 15,
+            "exercises": [
+              "squat",
+              "lunge",
+              "calf",
+              "bridge",
+              "pushUp",
+              "snowAngel",
+              "pike",
+              "marchCircles",
+              "kneeLifts",
+              "march",
+              "hipCircles",
+              "halfSquats",
+              "armCircles",
+              "marchPunch",
+              "catCow"
+            ]
+          },
+          {
+            "kind": "cool",
+            "rounds": 1,
+            "work": 60,
+            "rest": 5,
+            "exercises": [
+              "wallPush",
+              "thigh",
+              "child"
+            ]
+          }
+        ]
+      }
+    ],
+    "workout-profile": {
+      "name": "Zoë Sample",
+      "born": 1985,
+      "cm": 180.3,
+      "kg": 74.8,
+      "goal": "strong",
+      "level": "back",
+      "avoid": "Left knee",
+      "gear": [
+        "bar",
+        "bands"
+      ],
+      "units": "us"
+    },
+    "workout-timer": {
+      "sound": true,
+      "voice": true,
+      "std": {
+        "armCircles": true,
+        "marchPunch": true,
+        "catCow": true,
+        "wallPush": true,
+        "pushUp": true,
+        "snowAngel": true,
+        "pike": true,
+        "birdDog": true,
+        "sidePlank": true,
+        "child": true
+      },
+      "workout": "upper-15",
+      "draft": {
+        "id": "my-1799745005842",
+        "name": "Half done",
+        "blocks": [
+          {
+            "kind": "warm",
+            "rounds": 1,
+            "work": 30,
+            "rest": 0,
+            "exercises": [
+              "marchCircles",
+              "kneeLifts"
+            ]
+          },
+          {
+            "kind": "work",
+            "rounds": 2,
+            "work": 30,
+            "rest": 10,
+            "exercises": [
+              "highKnees",
+              "deadBug",
+              "plank"
+            ]
+          },
+          {
+            "kind": "cool",
+            "rounds": 1,
+            "work": 30,
+            "rest": 0,
+            "exercises": []
+          }
+        ]
+      }
+    }
+  },
+  "code": "eyJ3MTc5OTY1ODMwNTE0NSI6eyJkYXkiOiIyMDI3LTAxLTExIiwid29ya291dCI6ImNvcmUtNSIsImxlbiI6NSwiZG9uZSI6OCwib2YiOjgsImZlZWwiOiJyaWdodCJ9LCJ3MTc5OTc0NTAwNTA5NiI6eyJkYXkiOiIyMDI3LTAxLTEyIiwid29ya291dCI6ImxlZ3MtMTAiLCJsZW4iOjEwLCJkb25lIjoxNiwib2YiOjE2LCJmZWVsIjoicmlnaHQifSwibWluZSI6W3siaWQiOiJteS0xNzk5OTAwMDAwMDAxIiwibmFtZSI6IlNcdTAwZTlhbmNlIFx1ZDgzZFx1ZGNhYSIsImJsb2NrcyI6W3sia2luZCI6Indhcm0iLCJyb3VuZHMiOjEsIndvcmsiOjI1LCJyZXN0IjowLCJleGVyY2lzZXMiOlsiaGlnaEtuZWVzIiwiZGVhZEJ1ZyIsInBsYW5rIiwiYmlyZERvZyIsInNpZGVQbGFuayJdfSx7ImtpbmQiOiJ3b3JrIiwicm91bmRzIjozLCJ3b3JrIjo0MCwicmVzdCI6MTUsImV4ZXJjaXNlcyI6WyJzcXVhdCIsImx1bmdlIiwiY2FsZiIsImJyaWRnZSIsInB1c2hVcCIsInNub3dBbmdlbCIsInBpa2UiLCJtYXJjaENpcmNsZXMiLCJrbmVlTGlmdHMiLCJtYXJjaCIsImhpcENpcmNsZXMiLCJoYWxmU3F1YXRzIiwiYXJtQ2lyY2xlcyIsIm1hcmNoUHVuY2giLCJjYXRDb3ciXX0seyJraW5kIjoiY29vbCIsInJvdW5kcyI6MSwid29yayI6NjAsInJlc3QiOjUsImV4ZXJjaXNlcyI6WyJ3YWxsUHVzaCIsInRoaWdoIiwiY2hpbGQiXX1dfV0sInByb2ZpbGUiOnsibmFtZSI6IlpvXHUwMGViIFNhbXBsZSIsImJvcm4iOjE5ODUsImNtIjoxODAuMywia2ciOjc0LjgsImdvYWwiOiJzdHJvbmciLCJsZXZlbCI6ImJhY2siLCJhdm9pZCI6IkxlZnQga25lZSIsImdlYXIiOlsiYmFyIiwiYmFuZHMiXSwidW5pdHMiOiJ1cyJ9fQ==",
+  "shows": [
+    "2 day streak",
+    "Start 15 minutes"
+  ]
+}
