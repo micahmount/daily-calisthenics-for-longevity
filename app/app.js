@@ -158,7 +158,13 @@ function tick() {
   if (s.half && !halfDone && left <= s.sec * 500) { halfDone = true; cue.half(); say('Switch sides'); }
   if (sec !== lastSec) { if (sec <= 3 && lastSec !== -1) cue.tick(); lastSec = sec; tickView(); }
 }
-function start() {
+// The health notice comes up before the first workout on this phone, and again until someone taps I understand.
+let agreed = false;
+try { agreed = !!localStorage.getItem('workout-care'); } catch {}
+const start = () => agreed ? begin() : $('care').showModal();
+$('careok').onclick = () => { agreed = true; try { localStorage.setItem('workout-care', '1'); } catch {} $('care').close(); begin(); };
+$('carelater').onclick = () => $('care').close();
+function begin() {
   wakeAudio(); steps = build(plan(W)); track(); skipped.clear(); view('run'); enter(0); stayAwake(true);
 }
 let last = null;                                     // id of the workout just logged
@@ -386,10 +392,10 @@ Object.assign(screens, {
   settings: () => ['<h1>Settings</h1>', `<div class="opts">${setting('fitted', 'Fit workouts to my profile', !S.nofit)}${setting('snd', 'Sound', S.sound)}${setting('voice', 'Say the exercise names', S.voice, !S.sound)}</div>
     <p class="note">Fitting uses the level, goal and injuries in your profile. If you hear nothing, turn up your phone's media volume.</p>
     <div class="acts"><button data-go="profile">Edit my profile</button></div>`],
-  about: () => ['<h1>About</h1><p>Daily Calisthenics. Stick with it.</p>', `<h2>Version</h2><p id="version">${esc(document.querySelector('meta[name=version]').content)}</p>
+  about: () => ['<h1>About</h1><p>Daily Calisthenics. Stick with it.</p>', `<h2>Health and safety</h2>${$('caretext').innerHTML}<p>Fitting workouts to your profile uses simple rules. It can't tell whether an exercise is safe for you.</p>
+    <h2>Version</h2><p id="version">${esc(document.querySelector('meta[name=version]').content)}</p>
     <h2>Free and open source</h2><p>Anyone can read the code, suggest a change or build on it. <a href="https://github.com/micahmount/daily-calisthenics-for-longevity">See the code</a></p>
-    <h2>Your data</h2><p>Your workouts and profile stay on this phone.</p>
-    <h2>Take care</h2><p>Stop if something hurts or you feel dizzy. This app is not medical advice.</p>`]
+    <h2>Your data</h2><p>Your workouts and profile stay on this phone.</p>`]
 });
 const fromHome = go => { trail = [{ go: 'home' }]; openLib(go); };
 $('menu').addEventListener('beforetoggle', e => {   // right under its button

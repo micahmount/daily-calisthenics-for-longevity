@@ -67,9 +67,9 @@ a{color:inherit}.note{margin:20px 0 0;max-width:65ch}
 #tagline{margin:6px 0 0;font-weight:600;font-size:18px;line-height:1.2}.title{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}#more{flex:none;display:grid;justify-items:center;gap:3px;border:0;padding:0 4px;font-size:13px;margin:-4px -4px 0 0}#more svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round}
 #menu{position:absolute;inset:auto;margin:0;padding:6px;width:210px;color:inherit;background:var(--panel);border:2px solid var(--ink);border-radius:12px}#menu button{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:0 12px;border:0}#menu button:focus-visible{outline-offset:-3px}#menu svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #install{width:100%;margin-top:10px}
-#ask{inset:auto 0 0;width:100%;max-width:520px;max-height:calc(100% - 16px);margin:auto auto 0;overflow:auto;border:2px solid var(--ink);border-bottom:0;border-radius:20px 20px 0 0;padding:20px max(16px,env(safe-area-inset-left,0px)) max(20px,env(safe-area-inset-bottom,0px));color:inherit;background:var(--panel)}#ask::backdrop{background:#0009}
-#ask header{display:flex;gap:14px;align-items:center}#ask header img{width:56px;border-radius:12px}#ask p{margin:12px 0 0}#ask h2:focus{outline:0}#ask ol{margin:14px 0 0;padding-left:22px}#ask li{margin-bottom:10px;padding-left:4px}#ask li svg{width:22px;height:22px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#ask button{width:100%;margin-top:12px}#hello{margin:10px 0 0;font-weight:600}
+.sheet{inset:auto 0 0;width:100%;max-width:520px;max-height:calc(100% - 16px);margin:auto auto 0;overflow:auto;border:2px solid var(--ink);border-bottom:0;border-radius:20px 20px 0 0;padding:20px max(16px,env(safe-area-inset-left,0px)) max(20px,env(safe-area-inset-bottom,0px));color:inherit;background:var(--panel)}.sheet::backdrop{background:#0009}
+#ask header{display:flex;gap:14px;align-items:center}#ask header img{width:56px;border-radius:12px}.sheet p{margin:12px 0 0}.sheet h2:focus{outline:0}#ask ol{margin:14px 0 0;padding-left:22px}#ask li{margin-bottom:10px;padding-left:4px}#ask li svg{width:22px;height:22px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sheet button{width:100%;margin-top:12px}#hello{margin:10px 0 0;font-weight:600}
 details{margin-top:20px;border-top:1px solid var(--line)}summary{font-weight:600;min-height:48px;display:flex;align-items:center;justify-content:space-between;cursor:pointer}summary::-webkit-details-marker{display:none}summary::after{content:"+";font-size:26px;padding:0 8px}[open]>summary::after{content:"−"}
 textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:inherit;background:none;border:2px solid var(--ink);border-radius:12px;padding:10px;margin:4px 0 10px}
 .two{display:flex;flex-wrap:wrap;gap:10px}
@@ -169,7 +169,7 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
   <button id="all"></button>
   <div id="moves"></div>
   <p class="note" id="start"></p>
-  <p class="note">Stop if something hurts or you feel dizzy.</p>
+  <p class="note">Not medical advice. Check with a doctor first if you have a health condition, are pregnant or haven't exercised in a while. Stop if something hurts or you feel dizzy.</p>
  </div></div>
 </main>
 <!-- app.js puts this on the Profile screen -->
@@ -181,7 +181,7 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
    <p id="bmsg" role="status"></p></details>
 </div>
 <main id="lib" hidden><div class="top" id="ltop"></div><div class="list"><div id="llist"></div></div></main>
-<dialog id="ask" aria-labelledby="asktitle">
+<dialog id="ask" class="sheet" aria-labelledby="asktitle">
  <header><img src="figure-192.png" alt=""><h2 id="asktitle" tabindex="-1" autofocus>Install the app</h2></header>
  <p>Open it from your home screen, full screen and with no connection.</p>
  <!-- pwa.js shows the button when the browser can open its own install window, and the steps for the phone when it can't -->
@@ -198,6 +198,14 @@ textarea{width:100%;height:84px;font:16px/1.4 Barlow,system-ui,sans-serif;color:
   <li>Tap <b>Add to Home screen</b> or <b>Install app</b>. If neither is there, open this page in Chrome.</li>
   <li>If you're asked, choose <b>Install</b>.</li></ol>
  <button id="asklater">Not now</button>
+</dialog>
+<!-- app.js shows this once, before the first workout. The About screen repeats the text. -->
+<dialog id="care" class="sheet" aria-labelledby="caretitle">
+ <h2 id="caretitle" tabindex="-1" autofocus>Before you start</h2>
+ <div id="caretext"><p>These workouts are general fitness information, not medical advice. Talk to a doctor first if you have a heart condition, an injury or another health concern, or if you're pregnant.</p>
+  <p>Stop and get medical help if you have chest pain, faint or have trouble breathing. You exercise at your own risk.</p></div>
+ <button class="solid" id="careok">I understand</button>
+ <button id="carelater">Not now</button>
 </dialog>
 <nav id="tabs" aria-label="Main">
  <button data-t="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M8 3v4M16 3v4M8.5 13.5l2.5 2.5 4.5-5"/></svg>Today</button>

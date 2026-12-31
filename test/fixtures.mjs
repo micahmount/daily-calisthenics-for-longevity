@@ -17,6 +17,9 @@ export const library = vm.runInNewContext(['poses', 'exercises', 'mine', 'workou
 // Stops the app from asking to install itself, which would cover the screen.
 export const quiet = () => localStorage.setItem('workout-install', '{"times":9,"at":0}');
 
+// Someone who has already read the health notice, which would hold up the first workout.
+const agreed = () => localStorage.setItem('workout-care', '1');
+
 export const test = base.extend({
   // edits maps a file name to replaced text, to play a newly published version.
   server: [async ({}, use) => {
@@ -34,9 +37,10 @@ export const test = base.extend({
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));
     page.on('response', r => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
-    await use(async ({ path = '', saved, clock = true, asks = false } = {}) => {
+    await use(async ({ path = '', saved, clock = true, asks = false, notice = false } = {}) => {
       if (clock) await page.clock.install({ time: new Date(2027, 0, 13, 9) });
       if (!asks) await page.addInitScript(quiet);
+      if (!notice) await page.addInitScript(agreed);
       if (saved) await page.addInitScript(s => localStorage.getItem('workout-log') ?? localStorage.setItem('workout-log', s), JSON.stringify(saved));
       await page.goto(server.url + path);
       await page.evaluate(() => document.fonts.ready);

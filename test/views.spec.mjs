@@ -58,6 +58,16 @@ for (const phone of ['iPhone', 'Android']) test(`the install steps fit, ${phone}
   await expect(page.locator('#asklater')).toBeInViewport({ ratio: 1 });
 });
 
+test('the health notice fits', async ({ page, open }, info) => {
+  await open({ notice: true });
+  await page.tap('#go');
+  await expect(page.locator('#care')).toBeVisible();
+  await shot(page, info, 'health notice');
+  expect(await problems(page)).toEqual([]);
+  await page.locator('#carelater').scrollIntoViewIfNeeded();
+  await expect(page.locator('#carelater')).toBeInViewport({ ratio: 1 });
+});
+
 test('the finish screen fits', async ({ page, open }, info) => {
   await open();
   await page.tap('#go');

@@ -25,7 +25,7 @@ The app sends nothing about you.
 
 Your workouts and profile are saved only on your device. To move them to another phone, use **Back up or move your workouts** in your Profile.
 
-Stop if something hurts or you feel dizzy. This app is not medical advice.
+Not medical advice. Check with a doctor first if you have a health condition, are pregnant or haven't exercised in a while. Stop if something hurts or you feel dizzy. The full notice is under **More**, **About**.
 
 ## Change it
 

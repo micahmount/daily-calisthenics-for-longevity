@@ -25,7 +25,7 @@ const { chromium } = require('@playwright/test'), dir = require('path').join(__d
   for (const i of [1, 2]) {
     const p = await b.newPage({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2 });
     await p.goto(page);
-    if (i === 2) { await p.click('#go'); for (let k = 0; k < 3; k++) await p.click('#skip'); await p.waitForTimeout(3600); }
+    if (i === 2) { await p.click('#go'); await p.click('#careok'); for (let k = 0; k < 3; k++) await p.click('#skip'); await p.waitForTimeout(3600); }
     await p.screenshot({ path: dir + `shot-${i}.png` });
   }
   await b.close();
