@@ -417,7 +417,10 @@ test("people's own workouts keep their moves, whatever the profile says", async 
 });
 
 // What an iPhone's browser has and Chrome doesn't. Playwright's WebKit is not a real iPhone, so the tests set it themselves.
-const iphone = (page, standalone) => page.addInitScript(v => Object.defineProperty(navigator, 'standalone', { value: v, configurable: true }), standalone);
+const iphone = (page, standalone) => page.addInitScript(v => {
+  Object.defineProperty(navigator, 'standalone', { value: v, configurable: true });
+  Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Version/26.0 Mobile/15E148 Safari/604.1' });
+}, standalone);
 
 test('an iPhone is shown how to install, less often after each no, and the steps stay one tap away', async ({ page, open }, info) => {
   await iphone(page, false);
@@ -457,24 +460,37 @@ test('the installed app on an iPhone does not ask', async ({ page, open }) => {
   await expect(page.locator('#install')).toBeHidden(); await expect(page.locator('#ask')).toBeHidden();
 });
 
-test("Android is asked by the app first, and a yes opens the phone's own window", async ({ page, open }, info) => {
-  await page.addInitScript(() => { delete Navigator.prototype.standalone; });   // never an iPhone, whatever the engine has
+const chromeCan = page => page.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = (window.asked || 0) + 1; }; dispatchEvent(e); });
+
+test("Android is asked on opening, and gets the phone's own window once Chrome offers it", async ({ page, open, browserName }, info) => {
+  test.skip(browserName !== 'chromium', 'only Android');
   await open({ asks: true });
-  await expect(page.locator('#ask')).toBeHidden();       // nothing to offer until the browser says it can install
-  const can = () => page.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = (window.asked || 0) + 1; }; dispatchEvent(e); });
-  await can();
-  await expect(page.locator('#ask')).toBeVisible(); await expect(page.locator('#asksteps')).toBeHidden();
+  await expect(page.locator('#ask')).toBeVisible();      // Chrome takes 30 seconds and a tap before it offers anything
+  await expect(page.locator('#askandroid')).toBeVisible(); await expect(page.locator('#askapple')).toBeHidden(); await expect(page.locator('#askgo')).toBeHidden();
+  await info.attach('install, Android, first visit', { body: await page.screenshot(), contentType: 'image/png' });
+  await chromeCan(page);
+  await expect(page.locator('#askgo')).toBeVisible(); await expect(page.locator('#askandroid')).toBeHidden();
   await info.attach('install, Android', { body: await page.screenshot(), contentType: 'image/png' });
   await page.tap('#askgo');
-  await expect(page.locator('#ask')).toBeHidden(); await expect(page.locator('#install')).toBeHidden();
+  await expect(page.locator('#ask')).toBeHidden();
   expect(await page.evaluate(() => asked)).toBe(1);
-  await page.reload(); await can();
-  await expect(page.locator('#install')).toBeVisible(); await expect(page.locator('#ask')).toBeHidden();
+  await page.tap('#install');                            // after a no in the phone's window, the steps are still there
+  await expect(page.locator('#askandroid')).toBeVisible();
+  await page.tap('#asklater');
+  await page.reload(); await chromeCan(page);
+  await expect(page.locator('#ask')).toBeHidden();
   await page.tap('#install');
   expect(await page.evaluate(() => asked)).toBe(1);
-  await page.reload(); await page.evaluate(() => localStorage.removeItem('workout-install')); await page.reload();
-  await page.tap('[data-t=workouts]'); await page.tap('[data-id=core-5]'); await page.tap('#lgo'); await can();
-  await expect(page.locator('#ask')).toBeHidden();       // never in the middle of a workout
+});
+
+test('Android is not asked in the middle of a workout, or when the app is already there', async ({ page, open, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Android');
+  await page.addInitScript(() => { navigator.getInstalledRelatedApps = async () => [{ platform: 'webapp' }]; });
+  await open({ asks: true });
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(r)));
+  await expect(page.locator('#ask')).toBeHidden(); await expect(page.locator('#install')).toBeHidden();
+  await page.tap('[data-t=workouts]'); await page.tap('[data-id=core-5]'); await page.tap('#lgo'); await chromeCan(page);
+  await expect(page.locator('#ask')).toBeHidden();
 });
 
 test('the app opens offline, and a new version arrives by the second opening', async ({ page, context, open, server, browserName }) => {
