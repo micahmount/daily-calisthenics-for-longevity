@@ -2,6 +2,7 @@ name: Check and publish
 
 # Every pull request is checked. Every change that reaches trunk is checked, then published to dailycalisthenics.app/app
 # on Cloudflare. The old address on GitHub Pages follows once that works, because it sends people to the new one.
+# Each version that is confirmed live gets a tag and a GitHub release, which is the history of the app.
 on:
   pull_request:
   push:
@@ -96,3 +97,19 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v5
+
+  # The notes list the titles of the pull requests since the last release. A merge that kept the version adds nothing.
+  release:
+    needs: cloudflare
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          tag=v$(jq -r .version package.json)
+          if gh release view "$tag" >/dev/null 2>&1; then echo "$tag is already released."; exit 0; fi
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --generate-notes
