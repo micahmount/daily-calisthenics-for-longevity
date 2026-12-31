@@ -12,8 +12,11 @@ const Fit = {
   MOVES: [
     ['side planks?', 'sidePlank'], ['planks?', 'plank sidePlank'], ['pikes?( (push|press) ?ups?)?', 'pike'], ['wall (push|press) ?ups?', 'wallPush pushUp'], ['(push|press) ?ups?', 'pushUp pike wallPush'],
     ['squat(s|ting)?', 'squat halfSquats'], ['lung(e|es|ing)', 'lunge'], ['cal(f|ves) raises?', 'calf'], ['bridges?', 'bridge'], ['dead ?bugs?', 'deadBug'], ['bird ?dogs?', 'birdDog'], ['snow angels?', 'snowAngel'],
-    ['high knees?|run(s|ning)?|jump(s|ing)?|hop(s|ping)?|impact', 'highKnees'], ['knee lifts?', 'kneeLifts'], ['kneel(ing)?', 'plank sidePlank birdDog catCow child'], ['march(es|ing)?', 'march marchCircles marchPunch highKnees'],
-    ['punch(es|ing)?', 'marchPunch'], ['hip circles?', 'hipCircles'], ['arm circles?', 'armCircles marchCircles'], ['cat ?cows?', 'catCow'], ['child ?s? pose', 'child'], ['thigh stretch(es)?', 'thigh']
+    ['high knees?|run(s|ning)?|jump(s|ing)?|hop(s|ping)?|impact', 'highKnees'], ['knee lifts?', 'kneeLifts'], ['kneel(ing)?', 'plank sidePlank birdDog catCow child hipFlexor'], ['march(es|ing)?', 'march marchCircles marchPunch highKnees'],
+    ['punch(es|ing)?', 'marchPunch'], ['hip circles?', 'hipCircles'], ['arm circles?', 'armCircles marchCircles'], ['cat ?cows?', 'catCow'], ['child ?s? pose', 'child'], ['(thigh|quads?) stretch(es)?', 'thigh'],
+    ['cal(f|ves) stretch(es)?', 'calfStretch'], ['hamstrings? stretch(es)?', 'hamstring'], ['(kneeling )?hip( flexors?)? stretch(es)?', 'hipFlexor'], ['figure (four|4)s?( stretch(es)?)?', 'figureFour'],
+    ['butterfl(y|ies)( stretch(es)?)?', 'butterfly'], ['((lying|spinal) )?twist(s|ing)?', 'spinalTwist'], ['cobras?( stretch(es)?)?', 'cobra'], ['side bend(s|ing)?', 'sideBend'],
+    ['shoulders? stretch(es)?', 'shoulderStretch'], ['chest stretch(es)?', 'chestStretch']
   ],
   // Body parts people may name, and what exercises.js calls them.
   PARTS: [

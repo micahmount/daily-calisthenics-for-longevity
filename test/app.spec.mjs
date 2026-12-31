@@ -23,6 +23,20 @@ test('the libraries are complete', () => {
   for (const id of ['highKnees', 'deadBug', 'plank', 'squat', 'lunge', 'calf', 'bridge', 'pushUp', 'snowAngel', 'pike', 'birdDog', 'sidePlank']) expect(EXERCISES[id]?.easy, id).toBeTruthy();
 });
 
+test('the figures of the stretches stay in the picture', async ({ page, open }) => {
+  await open();
+  const cut = await page.evaluate(() => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), cut = [];
+    svg.setAttribute('class', 'fig'); svg.setAttribute('viewBox', '0 0 200 130'); document.body.append(svg);
+    for (const e of Object.values(EXERCISES).filter(e => e.focus === 'Warm-up and stretch' && !POSES[e.pose][0].circle)) for (const t of [0, .5, 1]) {
+      draw(svg, e.pose, t); const b = svg.getBBox();
+      if (b.x < 0 || b.y < 0 || b.x + b.width > 200 || b.y + b.height > 130) cut.push(`${e.pose} at ${t}`);
+    }
+    svg.remove(); return cut;
+  });
+  expect(cut).toEqual([]);
+});
+
 test('the install details point to files that exist', () => {
   const m = JSON.parse(readFileSync(dist + 'manifest.webmanifest', 'utf8'));
   expect(m.id).toBe('./');                           // changing it makes phones treat this as a different app
@@ -373,6 +387,7 @@ test('the text about injuries is read with care', () => {
   expect(out('side planks')).toEqual(['sidePlank']);
   expect(out('High knees')).toEqual(['highKnees']);  // the move, not the body part
   expect(out('Calf raises')).toEqual(['calf']);
+  for (const [t, id] of [['calf stretch', 'calfStretch'], ['Hamstring stretches', 'hamstring'], ['hip flexor stretch', 'hipFlexor'], ['figure four', 'figureFour'], ['twisting', 'spinalTwist'], ['side bends', 'sideBend'], ['shoulder stretch', 'shoulderStretch'], ['chest stretch', 'chestStretch'], ['cobra', 'cobra'], ['butterfly stretch', 'butterfly']]) expect(out(t), t).toEqual([id]);
   for (const t of ['Left knee', 'ACL surgery', 'no squats, knee pain']) expect(out(t), t).toEqual(expect.arrayContaining(['squat', 'lunge', 'highKnees']));
   for (const t of ['', undefined, 'None', 'No injuries', 'no knee problems', 'Getting back into it', 'Handstand', 'constructor']) expect(out(t), String(t)).toEqual([]);
 });
