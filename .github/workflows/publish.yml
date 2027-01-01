@@ -3,8 +3,10 @@ name: Check and publish
 # Every pull request is checked. Every change that reaches trunk is checked, then published to dailycalisthenics.app/app
 # on Cloudflare. The old address on GitHub Pages follows once that works, because it sends people to the new one.
 # Each version that is confirmed live gets a tag and a GitHub release, which is the history of the app.
+# A pull request with the label "staging" also goes to staging.dailycalisthenics.app, a separate copy for trying things out.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   push:
     branches: [trunk]
   workflow_dispatch:
@@ -14,6 +16,8 @@ permissions:
 
 jobs:
   check:
+    # Other labels change nothing, so they don't need another check.
+    if: github.event.action != 'labeled' || github.event.label.name == 'staging'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -71,7 +75,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" 'https://api.cloudflare.com/client/v4/zones?name=dailycalisthenics.app' | jq -r '.result[0].account.id // empty')
           if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "::error::The Cloudflare token can't see dailycalisthenics.app."; exit 1; fi
           export CLOUDFLARE_ACCOUNT_ID
-          npx --yes wrangler@4.177.0 deploy
+          npx --yes wrangler@4.177.0 deploy --env=""
       # The first time, the certificate can take some minutes.
       - name: Wait until the new address serves this version
         run: |
@@ -80,6 +84,53 @@ jobs:
             sleep 15
           done
           echo "::error::dailycalisthenics.app/app does not serve this version yet."; exit 1
+
+  # Staging has the last pull request that was labeled, or else what is live: a merge to trunk goes there too, unless an open pull
+  # request is being tried out. Pull requests from other people's copies never get here, because they can't have the token.
+  staging:
+    if: >-
+      !cancelled() && needs.check.result == 'success' && (github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'staging')
+      || github.event_name != 'pull_request' && github.ref == 'refs/heads/trunk' && needs.cloudflare.result == 'success')
+    needs: [check, cloudflare]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+    concurrency:
+      group: staging
+      cancel-in-progress: false
+    steps:
+      - id: busy
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --jq '[.[] | select(any(.labels[]; .name == "staging")) | .number] | first // empty')
+          if [ -n "$n" ]; then echo "Pull request $n is on staging, so it stays there."; echo "by=$n" >> "$GITHUB_OUTPUT"; fi
+      - if: ${{ !steps.busy.outputs.by }}
+        uses: actions/checkout@v7
+      - if: ${{ !steps.busy.outputs.by }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Publish to staging
+        if: ${{ !steps.busy.outputs.by }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          npm run build
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::error::Add the repository secret CLOUDFLARE_API_TOKEN."; exit 1; fi
+          CLOUDFLARE_ACCOUNT_ID=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" 'https://api.cloudflare.com/client/v4/zones?name=dailycalisthenics.app' | jq -r '.result[0].account.id // empty')
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "::error::The Cloudflare token can't see dailycalisthenics.app."; exit 1; fi
+          export CLOUDFLARE_ACCOUNT_ID
+          npx --yes wrangler@4.177.0 deploy --env staging
+          for i in $(seq 60); do
+            curl -fsS --max-time 10 https://staging.dailycalisthenics.app/app/sw.js 2>/dev/null | cmp -s - cloudflare-staging/app/sw.js && exit 0
+            sleep 15
+          done
+          echo "::error::staging.dailycalisthenics.app does not serve this version yet. The site has to be on staging first, because it owns that address."; exit 1
 
   publish:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/trunk'
