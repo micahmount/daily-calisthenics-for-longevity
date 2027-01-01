@@ -396,8 +396,28 @@ Object.assign(screens, {
   about: () => ['<h1>About</h1><p>Daily Calisthenics. Stick with it.</p>', `<h2>Health and safety</h2>${$('caretext').innerHTML}<p>Fitting workouts to your profile uses simple rules. It can't tell whether an exercise is safe for you.</p>
     <h2>Version</h2><p id="version">${esc(document.querySelector('meta[name=version]').content)}</p>
     <h2>Free and open source</h2><p>Anyone can read the code, suggest a change or build on it. <a href="https://github.com/micahmount/daily-calisthenics-for-longevity">See the code</a></p>
-    <h2>Your data</h2><p>Your workouts and profile stay on this phone.</p>`]
+    <h2>Your data</h2><p>Your workouts and profile stay on this phone.${FEEDBACK.url ? ' The only thing the app sends is feedback you write yourself.' : ''}</p>`],
+  feedback: () => ['<h1>Feedback</h1><p>Say what you like, what gets in your way or what is missing. We make our best effort to read every message, and to respond when you ask for a reply.</p>', note.sent
+    ? '<h2 class="sent" id="fbdone" tabindex="-1">Thank you</h2><p>Your feedback was sent.</p><div class="acts"><button id="fbmore">Write more</button><button class="solid" data-go="home">Back to today</button></div>'
+    : `<label class="field">Your feedback<textarea id="fbtext" maxlength="1000"${note.busy ? ' readonly' : ''}>${esc(note.text)}</textarea></label>
+      <label class="field">Your email, if you want a reply<input class="inp" id="fbemail" type="email" inputmode="email" autocomplete="email" maxlength="254" value="${esc(note.email)}"${note.busy ? ' readonly' : ''}></label>
+      <button class="solid" id="fbsend"${note.busy ? ' disabled' : ''}>Send</button><p id="fbmsg" role="status">${note.busy ? 'One moment.' : ''}</p>
+      <p class="note">Your email is optional and used only to reply. Without it your feedback is anonymous: only your words and the app's version are sent.</p>`]
 });
+// What is being written on the Feedback screen. It is kept while the app is open, so a look at another screen or a failed try loses nothing.
+const note = { text: '', email: '', busy: false, sent: false };
+async function sendNote() {
+  const text = note.text.trim(), email = note.email.trim();
+  if (!text) { $('fbmsg').textContent = 'Write something first.'; return $('fbtext').focus(); }
+  if (!$('fbemail').checkValidity()) { $('fbmsg').textContent = BAD_EMAIL; return $('fbemail').focus(); }
+  note.busy = true; $('fbsend').disabled = $('fbtext').readOnly = $('fbemail').readOnly = true; $('fbmsg').textContent = 'One moment.';
+  const error = await FEEDBACK.send(text, email), here = state === 'lib' && trail[trail.length - 1].go === 'feedback';
+  note.busy = false; if (!error) note.text = note.email = '';
+  if (!here) return;
+  note.sent = !error; renderLib(); note.sent = false;      // the thank-you shows once, the next visit starts fresh
+  if (error) $('fbmsg').textContent = error; else $('fbdone').focus();
+}
+$('feedback').hidden = !FEEDBACK.url;
 const fromHome = go => { trail = [{ go: 'home' }]; openLib(go); };
 $('menu').addEventListener('beforetoggle', e => {   // right under its button
   if (e.newState !== 'open') return;
@@ -424,7 +444,9 @@ function saySaved() {
 }
 $('lib').addEventListener('input', e => {
   const { id, value } = e.target;
-  if (id === 'who') Profile.save({ name: value });
+  if (id === 'fbtext') note.text = value;
+  else if (id === 'fbemail') note.email = value;
+  else if (id === 'who') Profile.save({ name: value });
   else if (id === 'avoid') { Profile.save({ avoid: value }); $('outs').textContent = outs(); }
   else if (['born', 'cm', 'kg', 'ft', 'inch'].includes(id)) { Profile.save(typed(id)); $(`bad-${id === 'ft' || id === 'inch' ? 'cm' : id}`).textContent = ''; }
   saySaved();
@@ -490,6 +512,8 @@ $('lib').oninput = e => { if (e.target.id === 'wname') { S.draft.name = e.target
 $('lib').onclick = e => {
   const b = e.target.closest('button'), here = trail[trail.length - 1]; if (!b) return;
   if (b.id === 'up') { trail.pop(); if (trail[trail.length - 1].go === 'home') { trail = []; return home(); } renderLib(); scrollTo(0, trail[trail.length - 1].at || 0); }
+  else if (b.id === 'fbsend') sendNote();
+  else if (b.id === 'fbmore') { renderLib(); $('fbtext').focus(); }
   else if (b.id === 'lgo') { pick(workoutById(b.dataset.id)); picked = true; store.set(); start(); }
   else if (b.dataset.go === 'home') { trail = []; home(); }
   else if (b.dataset.go) { if (b.dataset.go === 'choose') focusOn = b.dataset.id === 'work' ? '' : 'Warm-up and stretch'; openLib(b.dataset.go, b.dataset.id); }

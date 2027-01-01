@@ -21,7 +21,7 @@ A free workout app for your phone: follow along with 5, 10 or 15 minutes of body
 - **Android:** open the link in Chrome and tap **Install** when the app asks, or choose **Add to Home screen** in Chrome's menu.
 - **iPhone:** open the link in Safari, tap **Share** (behind the three dots on newer versions), then **Add to Home Screen**. The app shows these steps too.
 
-The app sends nothing about you.
+The app sends nothing by itself. The one thing it can send is feedback you write under **More**, **Feedback**: your words and the app's version, and your email address only if you add it to get a reply.
 
 Your workouts and profile are saved only on your device. To move them to another phone, use **Back up or move your workouts** in your Profile.
 
@@ -42,6 +42,7 @@ Ideas and fixes are welcome as [issues](https://github.com/micahmount/daily-cali
 | `profile.js` | What people choose to say about themselves, kept on their phone |
 | `fit.js` | Fits the daily workouts to the profile |
 | `pro.js` | The link to the planned Pro version, shown only at the address above |
+| `feedback.js` | Sends what people write on the Feedback screen, shown only at the address above |
 | `pwa.js`, `sw.js` | Installing, working offline and backup codes |
 
 You need [Node.js](https://nodejs.org) 22 or newer.

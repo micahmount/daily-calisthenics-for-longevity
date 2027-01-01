@@ -1,5 +1,5 @@
 // How each screen fits on a phone. Runs on every phone in playwright.config.mjs, upright and sideways.
-import { entry, expect, library, test, wait } from './fixtures.mjs';
+import { entry, expect, library, openHome, test, wait } from './fixtures.mjs';
 
 // Lists what is wrong with the screen being shown. `fixed` names parts that must be fully on screen and not overlap.
 const problems = (page, fixed = []) => page.evaluate(fixed => {
@@ -124,6 +124,15 @@ test('the menu and what is in it fit', async ({ page, open }, info) => {
   await page.tap('#more'); expect(await problems(page, ['#menu']), 'menu').toEqual([]); await shot(page, info, 'menu');
   await page.touchscreen.tap(20, 200); await expect(page.locator('#menu')).toBeHidden();      // a tap beside it closes it
   for (const name of ['settings', 'about']) { await page.tap('#more'); await page.tap('#' + name); expect(await problems(page), name).toEqual([]); await shot(page, info, name); await page.goBack(); await expect(page.locator('#home')).toBeVisible(); }
+});
+
+test('the menu with Feedback in it, and the Feedback screen, fit', async ({ page, context }, info) => {
+  await openHome(page, context);
+  await page.tap('#more'); expect(await problems(page, ['#menu']), 'menu').toEqual([]); await shot(page, info, 'menu with feedback');
+  await page.tap('#feedback'); await page.fill('#fbemail', 'a.rather.long.address@mail.example.com'); await page.fill('#fbtext', 'I would like a longer workout for the weekend. '.repeat(8));
+  expect(await problems(page), 'feedback').toEqual([]); await shot(page, info, 'feedback');
+  await page.evaluate(() => { fetch = async () => new Response('{}'); }); await page.tap('#fbsend'); await expect(page.locator('#fbdone')).toBeFocused();
+  expect(await problems(page), 'feedback, sent').toEqual([]); await shot(page, info, 'feedback, sent');
 });
 
 test('the profile screen fits', async ({ page, open }, info) => {
