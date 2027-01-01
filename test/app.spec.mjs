@@ -1,6 +1,6 @@
 // What the app does: whole workouts, the streak, backup codes and offline use.
 import { existsSync, readFileSync } from 'node:fs';
-import { dist, entry, expect, library, quiet, test, wait } from './fixtures.mjs';
+import { dist, entry, expect, library, openHome, quiet, test, wait } from './fixtures.mjs';
 
 test('the libraries are complete', () => {
   const { EXERCISES, FOCUS, WORKOUTS, POSES, stepsOf, minutesOf } = library;
@@ -253,6 +253,36 @@ test('the old address hands saved workouts to the new one, and only the old one 
   expect(await next.evaluate(() => [Log.list().length, Mine.all[0].name])).toEqual([1, 'Séance 💪']);
   expect(await page.evaluate(() => Log.list().length)).toBe(1);      // nothing is taken away from the old address
   expect(sent.join()).not.toContain('streak');
+});
+
+test('feedback is sent without anything about the person, and a failed try keeps the text', async ({ page, context }) => {
+  await openHome(page, context);
+  // Stands in for the server. WebKit's page.route misses requests once the offline copy is running.
+  await page.evaluate(() => { window.sent = []; window.answer = 200; fetch = async (url, o) => { if (answer === 'wait') await new Promise(r => { window.release = r; }); if (answer === 'offline') throw new TypeError(answer); sent.push([url, o.method, JSON.parse(o.body)]); return new Response('{}', { status: +answer || 200 }); }; Profile.save({ name: 'Zoë' }); });
+  const sent = () => page.evaluate(() => window.sent), answer = a => page.evaluate(a => { window.answer = a; }, a), says = page.locator('#fbmsg');
+  await page.tap('#more'); await page.tap('#feedback');
+  await page.fill('#fbtext', '  '); await page.tap('#fbsend');
+  await expect(says).toHaveText('Write something first.'); expect(await sent()).toEqual([]);
+  await page.fill('#fbtext', ' More <b>stretches</b> & "yoga"\n💪 ');
+  await answer('offline'); await page.tap('#fbsend'); await expect(says).toContainText('No connection');
+  await answer(429); await page.tap('#fbsend'); await expect(says).toContainText('Wait a minute');
+  await answer(500); await page.tap('#fbsend'); await expect(says).toContainText("didn't work");
+  await page.tap('#up'); await page.tap('#more'); await page.tap('#feedback');       // still there after a look elsewhere
+  await expect(page.locator('#fbtext')).toHaveValue(' More <b>stretches</b> & "yoga"\n💪 ');
+  await page.evaluate(() => { window.sent = []; });
+  await answer('wait'); await page.tap('#fbsend'); await expect(says).toHaveText('One moment.');
+  await page.tap('#up'); await page.tap('#more'); await page.tap('#feedback');       // coming back can't send it twice
+  await expect(page.locator('#fbsend')).toBeDisabled();
+  await page.evaluate(() => release());
+  await expect(page.locator('#llist')).toContainText('Your feedback was sent.');
+  const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  expect(await sent()).toEqual([['/api/feedback', 'POST', { text: 'More <b>stretches</b> & "yoga"\n💪', version: 'v' + version }]]);
+  await page.getByRole('button', { name: 'Write more' }).tap(); await expect(page.locator('#fbtext')).toHaveValue(''); await expect(page.locator('#up')).toHaveText('Back to today');
+});
+
+test("other people's copies of the app have no feedback button", async ({ page, open }) => {
+  await open(); await page.tap('#more');
+  await expect(page.locator('#about')).toBeVisible(); await expect(page.locator('#feedback')).toBeHidden();
 });
 
 test('a profile is saved on the phone, moves over in the backup code, and can be cleared', async ({ page, open }) => {
