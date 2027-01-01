@@ -22,7 +22,7 @@ const fill = () => {
   $('askgo').hidden = !ask; $('askapple').hidden = !apple; $('askandroid').hidden = apple || !!ask;
   $('askcode').hidden = !apple || !Log.list().length && !Mine.all.length && !Profile.filled;
 };
-const offer = () => { if (sheet.open) return; fill(); $('askmsg').hidden = true; sheet.showModal(); };
+const offer = () => { if (sheet.open) return; fill(); $('askwhy').hidden = apple; if (apple) $('asksteps').innerHTML = Install.show(); $('askcode').open = false; $('askmsg').hidden = true; sheet.showModal(); };
 const ready = () => { $('install').hidden = false; if (due() && !$('home').hidden && !$('care').open) offer(); };
 const install = async () => { const e = ask; ask = null; $('install').hidden = !android; await e?.prompt(); };
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (moved) return; ask = e; if (sheet.open) fill(); ready(); });
@@ -31,6 +31,11 @@ $('install').onclick = () => ask ? install() : offer();
 $('askgo').onclick = () => { sheet.close(); install(); };
 $('asklater').onclick = () => sheet.close();
 sheet.addEventListener('close', () => { no = { times: (no.times || 0) + 1, at: Date.now() }; try { localStorage.setItem(KEY, JSON.stringify(no)); } catch {} });
+$('asksteps').onclick = async e => {
+  if (e.target.id !== 'asklink') return;
+  const link = location.origin + location.pathname;
+  try { await navigator.clipboard.writeText(link); e.target.textContent = 'Link copied'; } catch { e.target.textContent = link; }
+};
 $('askcopy').onclick = async () => {
   $('askmsg').hidden = false;
   try { await navigator.clipboard.writeText(pack()); $('askmsg').textContent = 'Code copied. Keep it private: it includes your profile.'; }
