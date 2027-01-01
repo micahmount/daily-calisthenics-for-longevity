@@ -48,8 +48,23 @@ for (const w of library.WORKOUTS) for (const level of ['easier', 'standard']) te
   expect(wrong).toEqual({});
 });
 
-for (const phone of ['iPhone', 'Android']) test(`the install steps fit, ${phone}`, async ({ page, open }, info) => {
-  await page.addInitScript(p => Object.defineProperty(navigator, 'userAgent', { value: p }), phone);
+test('the install steps fit in every iPhone browser', async ({ page, open }, info) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { value: 'iPhone Version/27.0' }));
+  await open({ asks: true, saved: { all: { w1799990000000: entry('2027-01-12') } } });
+  await page.tap('#askcode summary');
+  for (const kind of await page.evaluate(() => Install.kinds)) {
+    await page.evaluate(k => { document.querySelector('#asksteps').innerHTML = Install.show(k); document.querySelector('#ask').scrollTop = 0; }, kind);
+    await shot(page, info, `install, ${kind}`);
+    expect(await problems(page), kind).toEqual([]);
+    const wide = await page.evaluate(() => { const a = document.querySelector('#ask'); return a.scrollWidth - a.clientWidth; });
+    expect(wide, `${kind} scrolls sideways`).toBeLessThan(1);
+    await page.locator('#asklater').scrollIntoViewIfNeeded();
+    await expect(page.locator('#asklater')).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test('the install steps fit, Android', async ({ page, open }, info) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { value: 'Android' }));
   await open({ asks: true, saved: { all: { w1799990000000: entry('2027-01-12') } } });
   await expect(page.locator('#ask')).toBeVisible();
   await shot(page, info, 'install');

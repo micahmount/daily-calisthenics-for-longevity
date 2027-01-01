@@ -550,11 +550,31 @@ test('an iPhone is shown how to install, less often after each no, and the steps
   await expect(sheet).toBeVisible();
 });
 
+test('each iPhone and iPad browser gets its own steps', async ({ page, open }) => {
+  await open();
+  const phone = (version, system = 'iPhone; CPU iPhone OS 18_7 like Mac OS X') => `Mozilla/5.0 (${system}) AppleWebKit/605.1.15 (KHTML, like Gecko) ${version} Mobile/15E148 Safari/604.1`;
+  const cases = [[phone('Version/27.1'), 'menu'], [phone('Version/28.0'), 'menu'], [phone('Version/26.2'), 'dots'], [phone('Version/18.7'), 'share'], [phone('CriOS/148.0.0.0'), 'chrome'], [phone('FxiOS/150.0'), 'other'], [phone('Version/26.0 EdgiOS/148.0'), 'other'],
+    [phone('Version/27.0', 'Macintosh; Intel Mac OS X 10_15_7'), 'ipad'], [phone('Version/27.0', 'iPad; CPU OS 18_7 like Mac OS X'), 'ipad'],
+    ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 400.0', 'inside']];
+  for (const [ua, kind] of cases) expect(await page.evaluate(u => Install.which(u), ua), ua).toBe(kind);
+});
+
+test('inside another app, an iPhone gets the link to open in Safari', async ({ page, open, server }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Instagram 400.0' });
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.copied = t; } } });
+  });
+  await open({ asks: true });
+  await page.tap('#asklink');
+  await expect(page.locator('#asklink')).toHaveText('Link copied');
+  expect(await page.evaluate(() => copied)).toBe(server.url);
+});
+
 test('an iPhone with saved workouts can take them to the installed app', async ({ page, open }) => {
   await iphone(page, false);
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.copied = t; } } }));
   await open({ asks: true, saved: { all: { w1799990000000: entry('2027-01-12') } } });
-  await page.tap('#askcopy');
+  await page.tap('#askcode summary'); await page.tap('#askcopy');
   await expect(page.locator('#askmsg')).toContainText('Code copied');
   expect(JSON.parse(atob(await page.evaluate(() => copied)))).toHaveProperty('w1799990000000');
 });

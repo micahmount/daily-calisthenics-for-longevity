@@ -19,7 +19,7 @@ A free workout app for your phone: follow along with 5, 10 or 15 minutes of body
 ## Install it
 
 - **Android:** open the link in Chrome and tap **Install** when the app asks, or choose **Add to Home screen** in Chrome's menu.
-- **iPhone:** open the link in Safari, tap **Share** (behind the three dots on newer versions), then **Add to Home Screen**. The app shows these steps too.
+- **iPhone:** open the link in Safari. The app shows the steps for your version: on iOS 27, tap the **Page Menu** button (three lines, left of the web address), **Share**, **View More**, **Add to Home Screen**, then **Add**.
 
 The app sends nothing by itself. The one thing it can send is feedback you write under **More**, **Feedback**: your words and the app's version, and your email address only if you add it to get a reply.
 
@@ -44,6 +44,7 @@ Ideas and fixes are welcome as [issues](https://github.com/micahmount/daily-cali
 | `pro.js` | The link to the planned Pro version, shown only at the address above |
 | `feedback.js` | Sends what people write on the Feedback screen, shown only at the address above |
 | `pwa.js`, `sw.js` | Installing, working offline and backup codes |
+| `install.js` | The steps for installing on an iPhone, for each browser and version |
 
 You need [Node.js](https://nodejs.org) 22 or newer.
 
