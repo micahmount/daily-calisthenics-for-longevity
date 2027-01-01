@@ -574,6 +574,9 @@ test('each iPhone and iPad browser gets its own steps', async ({ page, open }) =
     [phone('Version/27.0', 'Macintosh; Intel Mac OS X 10_15_7'), 'ipad'], [phone('Version/27.0', 'iPad; CPU OS 18_7 like Mac OS X'), 'ipad'],
     ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 400.0', 'inside']];
   for (const [ua, kind] of cases) expect(await page.evaluate(u => Install.which(u), ua), ua).toBe(kind);
+  // How much taller the page gets when Safari's bars shrink, in its Compact, Bottom and Top layouts.
+  const layouts = [[27, 40, 'menu'], [27, 100, 'row'], [27, 152, 'row'], [27, 214, 'row'], [26, 40, 'dots'], [26, 100, 'row'], [18, 100, 'share'], [27, 0, 'menu']];
+  for (const [v, px, kind] of layouts) expect(await page.evaluate(([u, p]) => Install.which(u, p), [phone(`Version/${v}.0`), px]), `iOS ${v}, ${px}`).toBe(kind);
 });
 
 test('inside another app, an iPhone gets the link to open in Safari', async ({ page, open, server }) => {
