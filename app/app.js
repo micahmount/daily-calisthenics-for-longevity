@@ -397,20 +397,22 @@ Object.assign(screens, {
     <h2>Version</h2><p id="version">${esc(document.querySelector('meta[name=version]').content)}</p>
     <h2>Free and open source</h2><p>Anyone can read the code, suggest a change or build on it. <a href="https://github.com/micahmount/daily-calisthenics-for-longevity">See the code</a></p>
     <h2>Your data</h2><p>Your workouts and profile stay on this phone.${FEEDBACK.url ? ' The only thing the app sends is feedback you write yourself.' : ''}</p>`],
-  feedback: () => ['<h1>Feedback</h1><p>Say what you like, what gets in your way or what is missing. Every message is read.</p>', note.sent
+  feedback: () => ['<h1>Feedback</h1><p>Say what you like, what gets in your way or what is missing. We make our best effort to read every message, and to respond when you ask for a reply.</p>', note.sent
     ? '<h2 class="sent" id="fbdone" tabindex="-1">Thank you</h2><p>Your feedback was sent.</p><div class="acts"><button id="fbmore">Write more</button><button class="solid" data-go="home">Back to today</button></div>'
     : `<label class="field">Your feedback<textarea id="fbtext" maxlength="1000"${note.busy ? ' readonly' : ''}>${esc(note.text)}</textarea></label>
+      <label class="field">Your email, if you want a reply<input class="inp" id="fbemail" type="email" inputmode="email" autocomplete="email" maxlength="254" value="${esc(note.email)}"${note.busy ? ' readonly' : ''}></label>
       <button class="solid" id="fbsend"${note.busy ? ' disabled' : ''}>Send</button><p id="fbmsg" role="status">${note.busy ? 'One moment.' : ''}</p>
-      <p class="note">It is anonymous: only your words and the app's version are sent. That also means nobody can write back, so leave out anything private.</p>`]
+      <p class="note">Your email is optional and used only to reply. Without it your feedback is anonymous: only your words and the app's version are sent.</p>`]
 });
 // What is being written on the Feedback screen. It is kept while the app is open, so a look at another screen or a failed try loses nothing.
-const note = { text: '', busy: false, sent: false };
+const note = { text: '', email: '', busy: false, sent: false };
 async function sendNote() {
-  const text = note.text.trim();
+  const text = note.text.trim(), email = note.email.trim();
   if (!text) { $('fbmsg').textContent = 'Write something first.'; return $('fbtext').focus(); }
-  note.busy = true; $('fbsend').disabled = $('fbtext').readOnly = true; $('fbmsg').textContent = 'One moment.';
-  const error = await FEEDBACK.send(text), here = state === 'lib' && trail[trail.length - 1].go === 'feedback';
-  note.busy = false; if (!error) note.text = '';
+  if (!$('fbemail').checkValidity()) { $('fbmsg').textContent = BAD_EMAIL; return $('fbemail').focus(); }
+  note.busy = true; $('fbsend').disabled = $('fbtext').readOnly = $('fbemail').readOnly = true; $('fbmsg').textContent = 'One moment.';
+  const error = await FEEDBACK.send(text, email), here = state === 'lib' && trail[trail.length - 1].go === 'feedback';
+  note.busy = false; if (!error) note.text = note.email = '';
   if (!here) return;
   note.sent = !error; renderLib(); note.sent = false;      // the thank-you shows once, the next visit starts fresh
   if (error) $('fbmsg').textContent = error; else $('fbdone').focus();
@@ -443,6 +445,7 @@ function saySaved() {
 $('lib').addEventListener('input', e => {
   const { id, value } = e.target;
   if (id === 'fbtext') note.text = value;
+  else if (id === 'fbemail') note.email = value;
   else if (id === 'who') Profile.save({ name: value });
   else if (id === 'avoid') { Profile.save({ avoid: value }); $('outs').textContent = outs(); }
   else if (['born', 'cm', 'kg', 'ft', 'inch'].includes(id)) { Profile.save(typed(id)); $(`bad-${id === 'ft' || id === 'inch' ? 'cm' : id}`).textContent = ''; }

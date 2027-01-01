@@ -129,7 +129,7 @@ test('the menu and what is in it fit', async ({ page, open }, info) => {
 test('the menu with Feedback in it, and the Feedback screen, fit', async ({ page, context }, info) => {
   await openHome(page, context);
   await page.tap('#more'); expect(await problems(page, ['#menu']), 'menu').toEqual([]); await shot(page, info, 'menu with feedback');
-  await page.tap('#feedback'); await page.fill('#fbtext', 'I would like a longer workout for the weekend. '.repeat(8));
+  await page.tap('#feedback'); await page.fill('#fbemail', 'a.rather.long.address@mail.example.com'); await page.fill('#fbtext', 'I would like a longer workout for the weekend. '.repeat(8));
   expect(await problems(page), 'feedback').toEqual([]); await shot(page, info, 'feedback');
   await page.evaluate(() => { fetch = async () => new Response('{}'); }); await page.tap('#fbsend'); await expect(page.locator('#fbdone')).toBeFocused();
   expect(await problems(page), 'feedback, sent').toEqual([]); await shot(page, info, 'feedback, sent');

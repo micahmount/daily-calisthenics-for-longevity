@@ -255,7 +255,7 @@ test('the old address hands saved workouts to the new one, and only the old one 
   expect(sent.join()).not.toContain('streak');
 });
 
-test('feedback is sent without anything about the person, and a failed try keeps the text', async ({ page, context }) => {
+test('feedback is sent without anything about the person unless they add an email, and a failed try keeps the text', async ({ page, context }) => {
   await openHome(page, context);
   // Stands in for the server. WebKit's page.route misses requests once the offline copy is running.
   await page.evaluate(() => { window.sent = []; window.answer = 200; fetch = async (url, o) => { if (answer === 'wait') await new Promise(r => { window.release = r; }); if (answer === 'offline') throw new TypeError(answer); sent.push([url, o.method, JSON.parse(o.body)]); return new Response('{}', { status: +answer || 200 }); }; Profile.save({ name: 'Zoë' }); });
@@ -270,6 +270,9 @@ test('feedback is sent without anything about the person, and a failed try keeps
   await page.tap('#up'); await page.tap('#more'); await page.tap('#feedback');       // still there after a look elsewhere
   await expect(page.locator('#fbtext')).toHaveValue(' More <b>stretches</b> & "yoga"\n💪 ');
   await page.evaluate(() => { window.sent = []; });
+  await page.fill('#fbemail', 'nonsense'); await page.tap('#fbsend');
+  await expect(says).toContainText('Check your email'); await expect(page.locator('#fbemail')).toBeFocused(); expect(await sent()).toEqual([]);
+  await page.fill('#fbemail', '');
   await answer('wait'); await page.tap('#fbsend'); await expect(says).toHaveText('One moment.');
   await page.tap('#up'); await page.tap('#more'); await page.tap('#feedback');       // coming back can't send it twice
   await expect(page.locator('#fbsend')).toBeDisabled();
@@ -278,6 +281,12 @@ test('feedback is sent without anything about the person, and a failed try keeps
   const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   expect(await sent()).toEqual([['/api/feedback', 'POST', { text: 'More <b>stretches</b> & "yoga"\n💪', version: 'v' + version }]]);
   await page.getByRole('button', { name: 'Write more' }).tap(); await expect(page.locator('#fbtext')).toHaveValue(''); await expect(page.locator('#up')).toHaveText('Back to today');
+  // An email address goes along only when someone types one, and is not kept for the next message.
+  await page.evaluate(() => { window.answer = 200; window.sent = []; });
+  await page.fill('#fbtext', 'Please write back'); await page.fill('#fbemail', 'zoe@example.com'); await page.tap('#fbsend');
+  await expect(page.locator('#fbdone')).toBeFocused();
+  expect((await sent())[0][2]).toEqual({ text: 'Please write back', email: 'zoe@example.com', version: 'v' + version });
+  await page.tap('#fbmore'); await expect(page.locator('#fbemail')).toHaveValue('');
 });
 
 test("other people's copies of the app have no feedback button", async ({ page, open }) => {

@@ -21,7 +21,7 @@ A free workout app for your phone: follow along with 5, 10 or 15 minutes of body
 - **Android:** open the link in Chrome and tap **Install** when the app asks, or choose **Add to Home screen** in Chrome's menu.
 - **iPhone:** open the link in Safari, tap **Share** (behind the three dots on newer versions), then **Add to Home Screen**. The app shows these steps too.
 
-The app sends nothing by itself. The one thing it can send is feedback you write under **More**, **Feedback**: your words and the app's version, with nothing about who you are.
+The app sends nothing by itself. The one thing it can send is feedback you write under **More**, **Feedback**: your words and the app's version, and your email address only if you add it to get a reply.
 
 Your workouts and profile are saved only on your device. To move them to another phone, use **Back up or move your workouts** in your Profile.
 
