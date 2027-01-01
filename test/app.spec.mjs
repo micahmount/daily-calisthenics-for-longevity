@@ -1,5 +1,6 @@
 // What the app does: whole workouts, the streak, backup codes and offline use.
 import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { dist, entry, expect, library, openHome, quiet, test, wait } from './fixtures.mjs';
 
 test('the libraries are complete', () => {
@@ -287,6 +288,22 @@ test('feedback is sent without anything about the person unless they add an emai
   await expect(page.locator('#fbdone')).toBeFocused();
   expect((await sent())[0][2]).toEqual({ text: 'Please write back', email: 'zoe@example.com', version: 'v' + version });
   await page.tap('#fbmore'); await expect(page.locator('#fbemail')).toHaveValue('');
+});
+
+test('the staging copy says what it is and keeps to its own address', async ({ page, context }) => {
+  const trial = fileURLToPath(new URL('../cloudflare-staging/', import.meta.url)), home = 'https://staging.dailycalisthenics.app/app/';
+  await openHome(page, context, home, trial + 'app/');
+  await expect(page.locator('#staging')).toBeVisible(); await expect(page).toHaveTitle(/^Staging/);
+  await page.evaluate(() => { window.sent = []; fetch = async url => { sent.push(new URL(url, location.href).href); return new Response('{}'); }; });
+  await page.tap('#more'); await page.tap('#feedback'); await page.fill('#fbtext', 'Trying it out'); await page.tap('#fbsend');
+  await expect(page.locator('#llist')).toContainText('Your feedback was sent.');
+  expect(await page.evaluate(() => sent)).toEqual(['https://staging.dailycalisthenics.app/api/feedback']);
+  await page.tap('#up'); await page.tap('#more'); await page.tap('#profile');
+  await expect(page.getByRole('link', { name: 'Upgrade to Pro' })).toHaveAttribute('href', 'https://staging.dailycalisthenics.app/#pro');
+  expect(JSON.parse(readFileSync(trial + 'app/manifest.webmanifest', 'utf8')).short_name).toBe('Staging');
+  expect(readFileSync(trial + '_headers', 'utf8')).toContain('\n  X-Robots-Tag: noindex');
+  // The real app has none of it.
+  for (const f of ['index.html', 'manifest.webmanifest', '_headers', 'pro.js', 'feedback.js']) expect(readFileSync(dist + f, 'utf8'), f).not.toMatch(/staging|noindex/i);
 });
 
 test("other people's copies of the app have no feedback button", async ({ page, open }) => {

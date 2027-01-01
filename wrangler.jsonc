@@ -10,5 +10,16 @@
   ],
   // One address only: saved workouts belong to the address they were made at.
   "workers_dev": false,
-  "preview_urls": false
+  "preview_urls": false,
+  // A second copy for trying a change before people get it. It shares nothing with the real one.
+  "env": {
+    "staging": {
+      "name": "daily-calisthenics-app-staging",
+      "assets": { "directory": "./cloudflare-staging" },
+      "routes": [
+        { "pattern": "staging.dailycalisthenics.app/app", "zone_name": "dailycalisthenics.app" },
+        { "pattern": "staging.dailycalisthenics.app/app/*", "zone_name": "dailycalisthenics.app" }
+      ]
+    }
+  }
 }
