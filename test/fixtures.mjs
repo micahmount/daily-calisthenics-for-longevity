@@ -19,10 +19,10 @@ export const quiet = () => localStorage.setItem('workout-install', '{"times":9,"
 
 // Opens the built app at its real address, where the parts that need the owner's server show. Nothing reaches the network.
 export const HOME = 'https://dailycalisthenics.app/app/';
-export const openHome = async (page, context) => {
-  await context.route('https://dailycalisthenics.app/**', r => { const u = r.request().url(); return u.startsWith(HOME) ? r.fulfill({ path: dist + (u.slice(HOME.length) || 'index.html') }) : r.abort(); });
+export const openHome = async (page, context, home = HOME, files = dist) => {
+  await context.route(new URL('/**', home).href, r => { const u = r.request().url(); return u.startsWith(home) ? r.fulfill({ path: files + (u.slice(home.length) || 'index.html') }) : r.abort(); });
   await page.addInitScript(quiet);
-  await page.goto(HOME); await page.evaluate(() => document.fonts.ready);
+  await page.goto(home); await page.evaluate(() => document.fonts.ready);
 };
 
 // Someone who has already read the health notice, which would hold up the first workout.

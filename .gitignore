@@ -1,6 +1,7 @@
 node_modules/
 dist/
 cloudflare/
+cloudflare-staging/
 playwright-report/
 test-results/
 .wrangler/
